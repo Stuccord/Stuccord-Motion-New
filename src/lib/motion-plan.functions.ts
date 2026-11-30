@@ -113,7 +113,8 @@ async function monthlyAllowance(
     .gte("created_at", monthStartIso());
   // Animated clips are counted in the same table but have their own
   // allowance (story-clips.functions.ts), so they don't use up pictures.
-  if (table === "motion_image_runs") q = q.neq("model", SCENE_CLIP_MODEL);
+  // (Both the finished clips and the marks for started ones.)
+  if (table === "motion_image_runs") q = q.not("model", "like", `${SCENE_CLIP_MODEL}%`);
   if (teamId) {
     const { data: team } = await admin
       .from("teams")

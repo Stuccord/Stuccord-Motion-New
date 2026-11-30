@@ -347,6 +347,16 @@ export const SCENE_BUCKET = "motion-images";
 export const SCENE_CLIP_MODEL = "minimax/h3/image-to-video";
 /** Videos a month a person (or team) may have with animated pictures; the app's owner has no limit. */
 export const SCENE_CLIP_MONTHLY_VIDEOS = 3;
+/**
+ * Clips one video may start, redos and retries included (6 scenes plus 2
+ * spare), so redoing a clip can't run up an unlimited bill; the owner has no limit.
+ */
+export const SCENE_CLIPS_PER_VIDEO = 8;
+/**
+ * How a started clip is recorded in motion_image_runs (as its model), so the
+ * per-video cap counts clips the moment they're asked for, not when they finish.
+ */
+export const SCENE_CLIP_START_MARK = `${SCENE_CLIP_MODEL}#start`;
 export const sceneImageFolder = (ownerId: string, projectId: string) => `${ownerId}/${projectId}/`;
 
 /** A scene's picture in storage (bucket motion-images): made by the AI, uploaded, a frame of the footage, or a captured web page. */
