@@ -3066,7 +3066,8 @@ function EditorPage() {
                       !("unknown" in studioUsage.data)
                         ? {
                             usedSeconds: studioUsage.data.usedSeconds,
-                            limitSeconds: studioUsage.data.limitSeconds,
+                            perMinute: studioUsage.data.perMinute,
+                            credits: studioUsage.data.credits,
                             over: cleanVoice.overAllowance,
                           }
                         : undefined,

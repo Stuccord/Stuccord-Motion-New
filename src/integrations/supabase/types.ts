@@ -552,6 +552,138 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_grants: {
+        Row: {
+          amount: number
+          created_at: string
+          expires_at: string
+          id: string
+          ref: string
+          remaining: number
+          source: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          expires_at: string
+          id?: string
+          ref: string
+          remaining: number
+          source: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          expires_at?: string
+          id?: string
+          ref?: string
+          remaining?: number
+          source?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credit_spends: {
+        Row: {
+          action: string
+          allocations: Json
+          amount: number
+          created_at: string
+          id: string
+          project_id: string | null
+          ref: string | null
+          refunded_at: string | null
+          user_id: string
+        }
+        Insert: {
+          action: string
+          allocations?: Json
+          amount: number
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          ref?: string | null
+          refunded_at?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          allocations?: Json
+          amount?: number
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          ref?: string | null
+          refunded_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      billing_events: {
+        Row: {
+          event_id: string
+          event_type: string
+          received_at: string
+        }
+        Insert: {
+          event_id: string
+          event_type: string
+          received_at?: string
+        }
+        Update: {
+          event_id?: string
+          event_type?: string
+          received_at?: string
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          billing_interval: string | null
+          cancel_at: string | null
+          created_at: string
+          current_period_end: string | null
+          last_event_at: string | null
+          paddle_customer_id: string | null
+          paddle_price_id: string | null
+          paddle_subscription_id: string | null
+          plan: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          billing_interval?: string | null
+          cancel_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          last_event_at?: string | null
+          paddle_customer_id?: string | null
+          paddle_price_id?: string | null
+          paddle_subscription_id?: string | null
+          plan?: string
+          status: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          billing_interval?: string | null
+          cancel_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          last_event_at?: string | null
+          paddle_customer_id?: string | null
+          paddle_price_id?: string | null
+          paddle_subscription_id?: string | null
+          plan?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       voice_isolation_usage: {
         Row: {
           created_at: string
@@ -763,6 +895,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      spend_credits: {
+        Args: { p_user: string; p_amount: number; p_action: string; p_project?: string | null; p_ref?: string | null }
+        Returns: string
+      }
+      refund_credits: {
+        Args: { p_spend: string }
+        Returns: boolean
+      }
       team_role: {
         Args: { team: string }
         Returns: string

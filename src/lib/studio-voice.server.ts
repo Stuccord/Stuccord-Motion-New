@@ -5,8 +5,9 @@
 // one voice_isolation_usage row per recording, written when it's first
 // asked for.
 
-import { isAppOwner } from "@/lib/owner.server";
-import { STUDIO_VOICE_MONTHLY_SECONDS, isolatedVoicePath } from "@/lib/noise-removal";
+import { isolatedVoicePath } from "@/lib/noise-removal";
+import { creditBalance, NotEnoughCredits, refundCredits, spendCredits } from "@/lib/credits.server";
+import { CREDIT_COSTS, studioVoiceCredits } from "@/lib/plans";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -20,10 +21,12 @@ function monthStartIso(): string {
   return d.toISOString();
 }
 
-/** Seconds of Studio voice used this month, and the allowance (null: no limit, the app's owner). */
-export async function studioVoiceUsage(
-  userId: string,
-): Promise<{ usedSeconds: number; limitSeconds: number | null }> {
+/** Seconds of Studio voice used this month, what a minute costs, and your credits. */
+export async function studioVoiceUsage(userId: string): Promise<{
+  usedSeconds: number;
+  perMinute: number;
+  credits: { balance: number; unlimited: boolean };
+}> {
   const db = await admin();
   const { data, error } = await db
     .from("voice_isolation_usage")
@@ -32,7 +35,11 @@ export async function studioVoiceUsage(
     .gte("created_at", monthStartIso());
   if (error) throw new Error(error.message);
   const usedSeconds = (data ?? []).reduce((s, r) => s + (r.seconds ?? 0), 0);
-  return { usedSeconds, limitSeconds: isAppOwner(userId) ? null : STUDIO_VOICE_MONTHLY_SECONDS };
+  return {
+    usedSeconds,
+    perMinute: CREDIT_COSTS.studio_voice_minute,
+    credits: await creditBalance(userId),
+  };
 }
 
 /** A recording's isolated voice, if it's been made: a link to it (good for `seconds`). */
@@ -56,8 +63,8 @@ export async function isolatedVoiceUpload(path: string): Promise<string | null> 
 /**
  * Which of these recordings may be isolated for this person: ones already
  * paid for (by anyone: the answer is shared) cost nothing more; new ones
- * are counted now, while the month's allowance lasts. Returns the
- * recordings allowed, and the ones left out because the minutes ran out.
+ * are paid for now in credits (CREDIT_COSTS.studio_voice_minute a minute).
+ * Returns the recordings allowed, and the ones left out for want of credits.
  */
 export async function claimIsolation(
   userId: string,
@@ -77,18 +84,25 @@ export async function claimIsolation(
     );
   if (error) throw new Error(error.message);
   const already = new Set((paid ?? []).map((r) => r.storage_path));
-  const usage = await studioVoiceUsage(userId);
-  const limitSeconds = usage.limitSeconds;
-  let usedSeconds = usage.usedSeconds;
   for (const r of recordings) {
     if (already.has(r.path)) {
       allowed.add(r.path);
       continue;
     }
+    // Paid once per recording, before it's isolated.
     const seconds = Math.max(1, Math.ceil(r.seconds));
-    if (limitSeconds != null && usedSeconds + seconds > limitSeconds) {
-      over.push(r.path);
-      continue;
+    let spend: string | null;
+    try {
+      spend = await spendCredits(userId, "studio_voice", studioVoiceCredits(seconds), {
+        projectId,
+        ref: `studio:${r.path}`,
+      });
+    } catch (e) {
+      if (e instanceof NotEnoughCredits) {
+        over.push(r.path);
+        continue;
+      }
+      throw e;
     }
     const { error: iErr } = await db.from("voice_isolation_usage").insert({
       user_id: userId,
@@ -96,8 +110,10 @@ export async function claimIsolation(
       storage_path: r.path,
       seconds,
     });
-    if (iErr) throw new Error(iErr.message);
-    usedSeconds += seconds;
+    if (iErr) {
+      await refundCredits(spend);
+      throw new Error(iErr.message);
+    }
     already.add(r.path);
     allowed.add(r.path);
   }

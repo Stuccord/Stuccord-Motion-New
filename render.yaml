@@ -73,6 +73,34 @@ services:
         sync: false
       - key: VITE_SENTRY_DSN
         sync: false
+      # Paid plans through Paddle (src/lib/paddle.server.ts). PADDLE_ENV:
+      # sandbox (test cards, no real money) or production. Keys from Paddle >
+      # Developer tools > Authentication; the webhook secret from Developer
+      # tools > Notifications (destination: https://<app>/api/public/paddle-webhook,
+      # events: subscription.*, transaction.completed, adjustment.*);
+      # the price ids (pri_...) from Catalog > Products. Until all are set,
+      # the Billing page shows the plans with "Opening soon".
+      - key: PADDLE_ENV
+        value: sandbox
+      - key: PADDLE_API_KEY
+        sync: false
+      - key: PADDLE_CLIENT_TOKEN
+        sync: false
+      - key: PADDLE_WEBHOOK_SECRET
+        sync: false
+      - key: PADDLE_PRICE_CREATOR_MONTH
+        sync: false
+      - key: PADDLE_PRICE_CREATOR_YEAR
+        sync: false
+      - key: PADDLE_PRICE_PRO_MONTH
+        sync: false
+      - key: PADDLE_PRICE_PRO_YEAR
+        sync: false
+      # Credit packs: one-off prices (100 credits for $12, 500 for $50)
+      - key: PADDLE_PRICE_PACK_100
+        sync: false
+      - key: PADDLE_PRICE_PACK_500
+        sync: false
 
   - type: web
     name: stuccord-render-worker

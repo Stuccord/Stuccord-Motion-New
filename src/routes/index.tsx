@@ -38,9 +38,8 @@ import {
   ZoomOut,
 } from "lucide-react";
 import logoUrl from "@/assets/logo-white.svg";
-import { planFor } from "@/lib/plans";
+import { PLANS, PLAN_IDS, planFeatures } from "@/lib/plans";
 import { MAX_UPLOAD_MB } from "@/lib/upload-rules";
-import { AI_VOICE_MONTHLY_CHARS } from "@/lib/ai-voice";
 import creatorPortrait from "@/assets/creator-portrait.jpg";
 import creatorPortraitGraded from "@/assets/creator-portrait-graded.jpg";
 import editingDesk from "@/assets/editing-desk.jpg";
@@ -1360,26 +1359,19 @@ function Compare() {
 /* ============================================================
    Pricing
    ============================================================ */
-// Free while in beta: the real limits, from src/lib/plans.ts (paid plans come
-// later; see the Billing page).
-const FREE = planFor("free");
-const PLANS = [
-  {
-    name: "Free beta",
-    price: "$0",
-    tag: "Everything, while Stuccord is in beta. No card.",
-    features: [
-      `${FREE.personalExports} exports a month (with a small Stuccord watermark)`,
-      `${FREE.personalPlans} AI motion-graphics plans a month`,
-      `${FREE.personalImages} AI pictures a month (story scenes, cartoons)`,
-      "Word-by-word captions, sounds and music",
-      `AI voiceover: ${AI_VOICE_MONTHLY_CHARS.toLocaleString("en")} characters a month`,
-      `9:16, 1:1 and 16:9 · uploads up to ${MAX_UPLOAD_MB} MB`,
-    ],
-    cta: "Start free",
-    featured: true,
-  },
-];
+// The real plans and limits, from src/lib/plans.ts (what the server enforces).
+const PRICING = PLAN_IDS.map((id) => {
+  const p = PLANS[id];
+  return {
+    name: p.label,
+    price: `$${p.priceMonthly}`,
+    yearly: p.priceYearly ? `or $${p.priceYearly} a year (2 months free)` : "No card needed",
+    tag: p.tagline,
+    features: planFeatures(p),
+    cta: id === "free" ? "Start free" : `Get ${p.label}`,
+    featured: id === "creator",
+  };
+});
 
 function Pricing() {
   return (
@@ -1389,14 +1381,14 @@ function Pricing() {
           eyebrow="05 — Pricing"
           title={
             <>
-              Free while <span className="text-muted-foreground">we&rsquo;re in beta.</span>
+              Start free. <span className="text-muted-foreground">Upgrade when you post more.</span>
             </>
           }
-          subtitle="Paid plans with more exports will come later. You'll always see the limits up front."
+          subtitle="Every limit is shown up front. Cancel any time; payments and invoices are handled by Paddle."
         />
 
-        <div className="mx-auto mt-14 grid max-w-md gap-3">
-          {PLANS.map((p) => (
+        <div className="mx-auto mt-14 grid max-w-6xl gap-3 md:grid-cols-3">
+          {PRICING.map((p) => (
             <div
               key={p.name}
               className={
@@ -1408,7 +1400,7 @@ function Pricing() {
             >
               {p.featured && (
                 <span className="absolute right-6 top-6 rounded-full bg-primary px-2.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-widest text-primary-foreground">
-                  Beta
+                  Popular
                 </span>
               )}
               <div
@@ -1440,6 +1432,7 @@ function Pricing() {
               >
                 {p.tag}
               </p>
+              <p className="mt-1 text-xs text-muted-foreground">{p.yearly}</p>
 
               <ul className="mt-8 space-y-3 text-sm">
                 {p.features.map((f) => (
@@ -1517,7 +1510,7 @@ function FAQ() {
               creators actually ask.
             </h2>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Still on the fence? It&rsquo;s free while we&rsquo;re in beta: upload a raw take and
+              Still on the fence? Start on the free plan: upload a raw take and
               see the edit on your own footage.
             </p>
             <a
@@ -1580,7 +1573,7 @@ function CTA() {
           <div className="relative grid gap-10 md:grid-cols-[1.4fr_1fr] md:items-end">
             <div className="max-w-2xl">
               <div className="font-mono text-[11px] uppercase tracking-widest text-white/50">
-                Beta · free while in beta
+                Free to start
               </div>
               <h2 className="mt-4 font-display text-4xl font-semibold leading-[1.02] tracking-tight md:text-6xl">
                 Your next post is one upload away.
@@ -1607,7 +1600,7 @@ function CTA() {
             </div>
             <ul className="space-y-3 border-t border-white/15 pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
               {[
-                "Free while in beta, no card",
+                "Free plan, no card needed",
                 "MP4 exports in 1080p",
                 "Your footage is never used to train AI",
                 "Edit every AI decision before you export",

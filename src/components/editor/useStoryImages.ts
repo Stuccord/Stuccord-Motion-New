@@ -229,7 +229,7 @@ export function useStoryImages(
           withSceneImage(p, elementId, index, { path: r.path, source: "ai" }, scene.prompt),
         );
         qc.setQueryData<MotionPlanState>(["motion-plan", projectId], (old) =>
-          old ? { ...old, images: r.images } : old,
+          old ? { ...old, credits: r.credits } : old,
         );
         return r.path;
       } catch (e) {
@@ -368,7 +368,7 @@ export function useStoryImages(
         });
         if (r.url) setFresh((f) => ({ ...f, [r.character.image]: r.url as string }));
         qc.setQueryData<MotionPlanState>(["motion-plan", projectId], (old) =>
-          old ? { ...old, images: r.images, character: r.character } : old,
+          old ? { ...old, credits: r.credits, character: r.character } : old,
         );
         return true;
       } catch (e) {

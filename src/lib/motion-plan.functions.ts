@@ -31,13 +31,12 @@ import {
   parseMotionPlan,
   parseSpeakerCartoon,
   SCENE_BUCKET,
-  SCENE_CLIP_MODEL,
   spokenWords,
   type MotionPlan,
   type PlanClip,
   type SpeakerCartoon,
 } from "@/lib/motion-plan";
-import { planFor, UNLIMITED, type Plan } from "@/lib/plans";
+import { CREDIT_COSTS } from "@/lib/plans";
 import { defaultLook } from "@/motion/looks";
 import { parseUserPictures } from "@/lib/user-pictures";
 import { applyClipCuts, projectAccess, projectForEdit } from "@/lib/projects.functions";
@@ -57,82 +56,18 @@ const ProjectInput = z.object({ project_id: z.string().uuid() });
 type Db = SupabaseClient<Database>;
 type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
 
-// ---------- allowance ----------
+// ---------- credits ----------
 
-export type PlanAllowance = {
-  used: number;
-  cap: number;
-  /** The team whose allowance it is; null for the person's own. */
-  team: { id: string; name: string } | null;
-};
+/** What the account can spend: AI actions cost credits (src/lib/plans.ts, CREDIT_COSTS). */
+export type CreditState = { balance: number; unlimited: boolean };
 
-/** The first moment of this month (UTC): allowances reset then. */
-function monthStartIso(): string {
-  const d = new Date();
-  d.setUTCDate(1);
-  d.setUTCHours(0, 0, 0, 0);
-  return d.toISOString();
-}
-
-/**
- * This month's AI plans against an allowance: a team's (plans for its
- * projects) or a person's own (plans outside teams).
- */
-export function planAllowance(userId: string, teamId: string | null): Promise<PlanAllowance> {
-  return monthlyAllowance("motion_plan_runs", userId, teamId, (p, team) =>
-    team ? p.teamPlans : p.personalPlans,
-  );
-}
-
-/** This month's AI story pictures against an allowance, counted like plans. */
-export function imageAllowance(userId: string, teamId: string | null): Promise<PlanAllowance> {
-  return monthlyAllowance("motion_image_runs", userId, teamId, (p, team) =>
-    team ? p.teamImages : p.personalImages,
-  );
-}
-
-/**
- * This month's runs in `table` against an allowance: a team's (runs for its
- * projects) or a person's own (runs outside teams). Counted with the admin
- * client so runs for projects that have since moved or gone still count.
- */
-async function monthlyAllowance(
-  table: "motion_plan_runs" | "motion_image_runs",
-  userId: string,
-  teamId: string | null,
-  planCapOf: (plan: Plan, team: boolean) => number,
-): Promise<PlanAllowance> {
-  const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
-  // The app's owner has no monthly limits (owner.server.ts).
-  const { isAppOwner } = await import("@/lib/owner.server");
-  const capOf = (plan: Plan, team: boolean) =>
-    isAppOwner(userId) ? UNLIMITED : planCapOf(plan, team);
-  let q = admin
-    .from(table)
-    .select("id", { count: "exact", head: true })
-    .gte("created_at", monthStartIso());
-  // Animated clips are counted in the same table but have their own
-  // allowance (story-clips.functions.ts), so they don't use up pictures.
-  // (Both the finished clips and the marks for started ones.)
-  if (table === "motion_image_runs") q = q.not("model", "like", `${SCENE_CLIP_MODEL}%`);
-  if (teamId) {
-    const { data: team } = await admin
-      .from("teams")
-      .select("id, name, plan")
-      .eq("id", teamId)
-      .maybeSingle();
-    const { count, error } = await q.eq("team_id", teamId);
-    if (error) throw new Error(error.message);
-    return {
-      used: count ?? 0,
-      cap: capOf(planFor(team?.plan), true),
-      team: { id: teamId, name: team?.name ?? "This team" },
-    };
-  }
-  q = q.eq("user_id", userId).is("team_id", null);
-  const { count, error } = await q;
-  if (error) throw new Error(error.message);
-  return { used: count ?? 0, cap: capOf(planFor("free"), false), team: null };
+/** The account's credits, or none known (before the credits tables exist). */
+export async function creditState(userId: string): Promise<CreditState> {
+  const { creditBalance } = await import("@/lib/credits.server");
+  return creditBalance(userId).catch((e: Error) => {
+    console.error("[credits] Couldn't read the credits:", e.message);
+    return { balance: 0, unlimited: false };
+  });
 }
 
 // ---------- the project's words ----------
@@ -183,9 +118,8 @@ export type MotionPlanState = {
   transcribe: { status: "running" | "done" | "failed" | null; error: string | null };
   /** Main-track videos still without a transcript. */
   untranscribed: number;
-  allowance: PlanAllowance;
-  /** AI story pictures this month. */
-  images: PlanAllowance;
+  /** Your credits (an AI edit costs CREDIT_COSTS.ai_edit, a picture CREDIT_COSTS.picture). */
+  credits: CreditState;
   /** The project's cartoon of its speaker (stage 8), if made. */
   character: SpeakerCartoon | null;
 };
@@ -218,8 +152,7 @@ export const getMotionPlan = createServerFn({ method: "POST" })
         error: transcribeError,
       },
       untranscribed: missing.length,
-      allowance: await planAllowance(context.userId, project.team_id),
-      images: await imageAllowance(context.userId, project.team_id),
+      credits: await creditState(context.userId),
       character: projectCartoon(project),
     };
   });
@@ -424,14 +357,11 @@ export async function planGraphicsFor(
       );
     }
 
-    const allowance = await planAllowance(userId, project.team_id);
-    if (allowance.used >= allowance.cap) {
-      throw new Error(
-        allowance.team
-          ? `${allowance.team.name} has used all ${allowance.cap} AI plans this month.`
-          : `You've used all ${allowance.cap} AI plans this month.`,
-      );
-    }
+    // Paid for before it's asked for; given back if planning fails.
+    const { refundCredits, spendCredits } = await import("@/lib/credits.server");
+    const spend = await spendCredits(userId, "ai_edit", CREDIT_COSTS.ai_edit, {
+      projectId: project.id,
+    });
 
     // The creator's own pictures, for Claude to look at and place.
     const own = await loadUserPictures(project);
@@ -448,9 +378,10 @@ export async function planGraphicsFor(
         wordCount: words.length,
       });
     } catch (e) {
+      await refundCredits(spend);
       if (e instanceof PlanError) throw new Error(e.message);
       console.error("[planMotionGraphics] Planning failed:", e instanceof Error ? e.message : e);
-      throw new Error("Planning failed. Please try again.");
+      throw new Error("Planning failed. Please try again. Your credits were given back.");
     }
 
     // A plan made counts, whatever's kept of it.

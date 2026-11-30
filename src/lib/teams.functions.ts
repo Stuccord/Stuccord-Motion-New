@@ -84,6 +84,15 @@ export const listMyTeams = createServerFn({ method: "GET" })
         .in("team_id", ids);
       for (const m of all ?? []) counts.set(m.team_id, (counts.get(m.team_id) ?? 0) + 1);
     }
+    // Each team's plan: its own or its owner's, whichever is better.
+    const { teamPlanId } = await import("@/lib/billing.server");
+    const plans = new Map<string, string>();
+    await Promise.all(
+      (mine ?? []).map(async (m) => {
+        const t = m.teams as { id: string; plan: string } | null;
+        if (t) plans.set(t.id, await teamPlanId(t.id, t.plan));
+      }),
+    );
     return (mine ?? [])
       .map((m) => {
         const t = m.teams as { id: string; name: string; plan: string } | null;
@@ -91,7 +100,7 @@ export const listMyTeams = createServerFn({ method: "GET" })
           ? {
               id: t.id,
               name: t.name,
-              plan: t.plan,
+              plan: plans.get(t.id) ?? t.plan,
               role: m.role as TeamRole,
               members: counts.get(t.id) ?? 1,
             }
@@ -191,15 +200,23 @@ export const getTeam = createServerFn({ method: "POST" })
         .order("created_at", { ascending: false });
       invites = (inv ?? []) as TeamInvite[];
     }
-    const plan = planFor(team.plan);
+    const { teamPlanId } = await import("@/lib/billing.server");
+    const planId = await teamPlanId(team.id, team.plan);
+    const plan = planFor(planId);
     return {
-      team: { id: team.id, name: team.name, plan: team.plan, planLabel: plan.label },
+      team: { id: team.id, name: team.name, plan: planId, planLabel: plan.label },
       role,
       members,
       invites,
       seats: { used: members.length, limit: plan.teamSeats },
     };
   });
+
+/** People a team may have on its plan (its own or its owner's, whichever is better). */
+async function teamSeatLimit(teamId: string, plan: string | null): Promise<number> {
+  const { teamPlan } = await import("@/lib/billing.server");
+  return (await teamPlan(teamId, plan)).teamSeats;
+}
 
 /** Makes an invite link. The secret is returned once; only its hash is kept. */
 export const createInvite = createServerFn({ method: "POST" })
@@ -303,7 +320,7 @@ export const getInvite = createServerFn({ method: "POST" })
       role: inv.role as Exclude<TeamRole, "owner">,
       invitedBy,
       alreadyMember: !!mine,
-      full: (count ?? 0) >= planFor(team.plan).teamSeats,
+      full: (count ?? 0) >= (await teamSeatLimit(inv.team_id, team.plan)),
     };
   });
 
@@ -326,7 +343,7 @@ export const acceptInvite = createServerFn({ method: "POST" })
       .from("team_members")
       .select("user_id", { count: "exact", head: true })
       .eq("team_id", inv.team_id);
-    const seats = planFor(team?.plan).teamSeats;
+    const seats = await teamSeatLimit(inv.team_id, team?.plan ?? null);
     if ((count ?? 0) >= seats) {
       throw new Error(
         `This team is full (${seats} people on its plan). Ask an admin to make room.`,

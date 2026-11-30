@@ -30,7 +30,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { isUnlimited } from "@/lib/plans";
+import { CREDIT_COSTS } from "@/lib/plans";
 import type { TimelineWord } from "@/lib/captions";
 import {
   ELEMENT_LABEL,
@@ -223,25 +223,18 @@ export function MotionPlanSection({
     canEdit,
     transcribe: tr,
     untranscribed,
-    allowance,
-    images,
+    credits,
   } = state.data;
   const running = tr.status === "running";
-  const outOfPlans = allowance.used >= allowance.cap;
+  const outOfPlans = !credits.unlimited && credits.balance < CREDIT_COSTS.ai_edit;
   const busy = plan.isPending || undo.isPending;
 
   return (
     <Shell>
       <p className="text-[10px] text-neutral-500 tabular-nums">
-        {isUnlimited(allowance.cap)
-          ? `${allowance.used} AI plans this month · no limit`
-          : `${allowance.used} of ${allowance.cap} AI plans used this month`}
-        {allowance.team ? ` (${allowance.team.name})` : ""}
-        {images
-          ? isUnlimited(images.cap)
-            ? ` · ${images.used} AI pictures`
-            : ` · ${images.used} of ${images.cap} AI pictures`
-          : ""}
+        {credits.unlimited
+          ? "AI plans and pictures · no limit on your account"
+          : `${credits.balance} credits · a plan costs ${CREDIT_COSTS.ai_edit}, a picture ${CREDIT_COSTS.picture}`}
       </p>
 
       {untranscribed > 0 ? (
@@ -301,7 +294,9 @@ export function MotionPlanSection({
         <p className="text-[10px] text-neutral-500">This can take a minute for a long video.</p>
       )}
       {outOfPlans && canEdit && (
-        <p className="text-[10px] text-amber-300">No AI plans left this month.</p>
+        <p className="text-[10px] text-amber-300">
+          A plan needs {CREDIT_COSTS.ai_edit} credits. Get more on the Billing page.
+        </p>
       )}
 
       {look && current && <LookRow look={look} />}
@@ -328,7 +323,7 @@ export function MotionPlanSection({
             <AlertDialogTitle>Replace the current graphics?</AlertDialogTitle>
             <AlertDialogDescription>
               The AI will plan the graphics again from scratch, and any changes you made will be
-              replaced. You can go back once with Undo. This uses one of your monthly AI plans.
+              replaced. You can go back once with Undo. This uses {CREDIT_COSTS.ai_edit} credits.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

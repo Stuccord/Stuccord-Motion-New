@@ -34,6 +34,7 @@ import { Route as AuthenticatedProjectsNewRouteImport } from './routes/_authenti
 import { Route as AuthenticatedPublishingIndexRouteImport } from './routes/_authenticated/publishing.index'
 import { Route as AuthenticatedTeamsTeamIdRouteImport } from './routes/_authenticated/teams.$teamId'
 import { Route as ApiPublicAutoEditStepRouteImport } from './routes/api/public/auto-edit-step'
+import { Route as ApiPublicPaddleWebhookRouteImport } from './routes/api/public/paddle-webhook'
 import { Route as ApiPublicPublishWebhookRouteImport } from './routes/api/public/publish-webhook'
 import { Route as ApiPublicPublishingTickRouteImport } from './routes/api/public/publishing-tick'
 import { Route as ApiPublicRenderWebhookRouteImport } from './routes/api/public/render-webhook'
@@ -180,6 +181,11 @@ const ApiPublicAutoEditStepRoute = ApiPublicAutoEditStepRouteImport.update({
   path: '/api/public/auto-edit-step',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPaddleWebhookRoute = ApiPublicPaddleWebhookRouteImport.update({
+  id: '/api/public/paddle-webhook',
+  path: '/api/public/paddle-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPublishWebhookRoute = ApiPublicPublishWebhookRouteImport.update({
   id: '/api/public/publish-webhook',
   path: '/api/public/publish-webhook',
@@ -277,6 +283,7 @@ export interface FileRoutesByFullPath {
   '/projects/new': typeof AuthenticatedProjectsNewRoute
   '/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
   '/api/public/auto-edit-step': typeof ApiPublicAutoEditStepRoute
+  '/api/public/paddle-webhook': typeof ApiPublicPaddleWebhookRoute
   '/api/public/publish-webhook': typeof ApiPublicPublishWebhookRoute
   '/api/public/publishing-tick': typeof ApiPublicPublishingTickRoute
   '/api/public/render-webhook': typeof ApiPublicRenderWebhookRoute
@@ -316,6 +323,7 @@ export interface FileRoutesByTo {
   '/projects/new': typeof AuthenticatedProjectsNewRoute
   '/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
   '/api/public/auto-edit-step': typeof ApiPublicAutoEditStepRoute
+  '/api/public/paddle-webhook': typeof ApiPublicPaddleWebhookRoute
   '/api/public/publish-webhook': typeof ApiPublicPublishWebhookRoute
   '/api/public/publishing-tick': typeof ApiPublicPublishingTickRoute
   '/api/public/render-webhook': typeof ApiPublicRenderWebhookRoute
@@ -357,6 +365,7 @@ export interface FileRoutesById {
   '/_authenticated/projects/new': typeof AuthenticatedProjectsNewRoute
   '/_authenticated/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
   '/api/public/auto-edit-step': typeof ApiPublicAutoEditStepRoute
+  '/api/public/paddle-webhook': typeof ApiPublicPaddleWebhookRoute
   '/api/public/publish-webhook': typeof ApiPublicPublishWebhookRoute
   '/api/public/publishing-tick': typeof ApiPublicPublishingTickRoute
   '/api/public/render-webhook': typeof ApiPublicRenderWebhookRoute
@@ -398,6 +407,7 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/teams/$teamId'
     | '/api/public/auto-edit-step'
+    | '/api/public/paddle-webhook'
     | '/api/public/publish-webhook'
     | '/api/public/publishing-tick'
     | '/api/public/render-webhook'
@@ -437,6 +447,7 @@ export interface FileRouteTypes {
     | '/projects/new'
     | '/teams/$teamId'
     | '/api/public/auto-edit-step'
+    | '/api/public/paddle-webhook'
     | '/api/public/publish-webhook'
     | '/api/public/publishing-tick'
     | '/api/public/render-webhook'
@@ -477,6 +488,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projects/new'
     | '/_authenticated/teams/$teamId'
     | '/api/public/auto-edit-step'
+    | '/api/public/paddle-webhook'
     | '/api/public/publish-webhook'
     | '/api/public/publishing-tick'
     | '/api/public/render-webhook'
@@ -507,6 +519,7 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicAutoEditStepRoute: typeof ApiPublicAutoEditStepRoute
+  ApiPublicPaddleWebhookRoute: typeof ApiPublicPaddleWebhookRoute
   ApiPublicPublishWebhookRoute: typeof ApiPublicPublishWebhookRoute
   ApiPublicPublishingTickRoute: typeof ApiPublicPublishingTickRoute
   ApiPublicRenderWebhookRoute: typeof ApiPublicRenderWebhookRoute
@@ -697,6 +710,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAutoEditStepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/paddle-webhook': {
+      id: '/api/public/paddle-webhook'
+      path: '/api/public/paddle-webhook'
+      fullPath: '/api/public/paddle-webhook'
+      preLoaderRoute: typeof ApiPublicPaddleWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/publish-webhook': {
       id: '/api/public/publish-webhook'
       path: '/api/public/publish-webhook'
@@ -846,6 +866,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicAutoEditStepRoute: ApiPublicAutoEditStepRoute,
+  ApiPublicPaddleWebhookRoute: ApiPublicPaddleWebhookRoute,
   ApiPublicPublishWebhookRoute: ApiPublicPublishWebhookRoute,
   ApiPublicPublishingTickRoute: ApiPublicPublishingTickRoute,
   ApiPublicRenderWebhookRoute: ApiPublicRenderWebhookRoute,

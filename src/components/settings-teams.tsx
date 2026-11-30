@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createTeam, listMyTeams } from "@/lib/teams.functions";
-import { ROLE_LABEL, TEAMS_OWNED_LIMIT, planFor } from "@/lib/plans";
+import { PLANS, ROLE_LABEL, TEAMS_OWNED_LIMIT, planFor } from "@/lib/plans";
 
 export function TeamSettings() {
   const qc = useQueryClient();
@@ -39,7 +39,8 @@ export function TeamSettings() {
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
         Work together on projects. Each team has its own members and roles; invite people with a
-        link. On the Free plan a team can have up to {free.teamSeats} people.
+        link. A team can have up to {free.teamSeats} people on Free, {PLANS.pro.teamSeats} when its
+        owner is on Pro.
       </p>
 
       <div className="space-y-2">

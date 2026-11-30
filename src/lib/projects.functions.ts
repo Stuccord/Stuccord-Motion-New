@@ -8,7 +8,7 @@ import { parseTransform } from "@/lib/clip-transform";
 import { parseBrandKit } from "@/lib/brand-kit";
 import { isAudioRole, isImageFilename } from "@/lib/media-kind";
 import { PERSONAL, inFolder, projectFolder, type ProjectAccess } from "@/lib/workspace";
-import { planFor, type TeamRole } from "@/lib/plans";
+import { type TeamRole } from "@/lib/plans";
 import { SCENE_BUCKET, parseMotionPlan, sceneImageFolder } from "@/lib/motion-plan";
 import { motionAccent, themeFromAccent } from "@/motion/theme";
 
@@ -1762,7 +1762,8 @@ export async function exportAllowance(
       .select("id, name, plan")
       .eq("id", teamId)
       .maybeSingle();
-    const plan = planFor(team?.plan);
+    const { teamPlan } = await import("@/lib/billing.server");
+    const plan = await teamPlan(teamId, team?.plan ?? null);
     const { count, error, status } = await q.eq("team_id", teamId);
     if (error) throw new Error(countError(error.message, status));
     return {
@@ -1773,7 +1774,8 @@ export async function exportAllowance(
       watermark: plan.watermark && (await ownerCap(userId)) == null,
     };
   }
-  const plan = planFor("free");
+  const { userPlan } = await import("@/lib/billing.server");
+  const plan = await userPlan(userId);
   q = q.eq("user_id", userId).is("team_id", null);
   const { count, error, status } = await q;
   if (error) throw new Error(countError(error.message, status));

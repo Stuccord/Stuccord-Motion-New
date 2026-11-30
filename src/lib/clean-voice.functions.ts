@@ -40,7 +40,7 @@ export const getCleanVoices = createServerFn({ method: "POST" })
     });
   });
 
-/** Studio voice minutes used this month, and the allowance (null: no limit). */
+/** Studio voice minutes used this month, what a minute costs, and your credits. */
 export const getStudioVoiceUsage = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -49,6 +49,11 @@ export const getStudioVoiceUsage = createServerFn({ method: "GET" })
       return await studioVoiceUsage(context.userId);
     } catch {
       // The table isn't there yet (the database update not run): no minutes to show.
-      return { usedSeconds: 0, limitSeconds: null as number | null, unknown: true };
+      return {
+        usedSeconds: 0,
+        perMinute: 0,
+        credits: { balance: 0, unlimited: false },
+        unknown: true,
+      };
     }
   });

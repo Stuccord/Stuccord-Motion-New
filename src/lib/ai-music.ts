@@ -4,8 +4,7 @@
 
 import { MOTION_LOOK_IDS, type MotionLookId } from "@/motion/looks";
 
-/** Tracks one person can make a month in the free beta (the owner: unlimited). */
-export const AI_MUSIC_MONTHLY_TRACKS = 3;
+// Each track costs CREDIT_COSTS.music credits (src/lib/plans.ts).
 /** Shortest and longest track made (the worker allows the same). */
 export const AI_MUSIC_MIN_MS = 10_000;
 export const AI_MUSIC_MAX_MS = 300_000;

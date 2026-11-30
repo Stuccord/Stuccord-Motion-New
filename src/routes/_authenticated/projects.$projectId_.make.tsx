@@ -31,7 +31,7 @@ import {
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { isUnlimited } from "@/lib/plans";
+import { CREDIT_COSTS } from "@/lib/plans";
 import { getProject, getRenderSignedUrl, submitRender } from "@/lib/projects.functions";
 import { getMotionPlan, saveMotionPlan, type MotionPlanState } from "@/lib/motion-plan.functions";
 import { makeSceneImage } from "@/lib/story-images.functions";
@@ -423,7 +423,7 @@ function MakePage() {
 
   const done = steps.render === "done" && !!videoUrl;
   const look = planState?.plan?.look ?? null;
-  const plansLeft = planState ? planState.allowance.cap - planState.allowance.used : null;
+  const credits = planState?.credits ?? null;
 
   return (
     <AppShell
@@ -524,14 +524,17 @@ function MakePage() {
                   size="sm"
                   className="w-full"
                   onClick={redoGraphics}
-                  disabled={busy || plansLeft === 0}
+                  disabled={
+                    busy ||
+                    (!!credits && !credits.unlimited && credits.balance < CREDIT_COSTS.ai_edit)
+                  }
                 >
                   <RefreshCw /> Redo the graphics
                 </Button>
                 <p className="text-[11px] text-muted-foreground">
                   The AI plans them again and the video is re-rendered
-                  {plansLeft !== null && planState && !isUnlimited(planState.allowance.cap)
-                    ? ` (${plansLeft} AI plan${plansLeft === 1 ? "" : "s"} left this month)`
+                  {credits && !credits.unlimited
+                    ? ` (${CREDIT_COSTS.ai_edit} credits; you have ${credits.balance})`
                     : ""}
                   .
                 </p>

@@ -1,5 +1,5 @@
-// AI music for a project: checks the monthly allowance (the app's owner has
-// none), asks the render worker for a track matched to the video's look and
+// AI music for a project: takes its credits (given back if it fails; the
+// app's owner spends none), asks the render worker for a track matched to the video's look and
 // length (ElevenLabs Music), saves it in the project's folder and puts it on
 // the music track. Used by the automatic edit and the editor's music panel.
 
@@ -9,7 +9,8 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { WORKER_SECRET_MISMATCH, workerSecret } from "@/lib/worker-secret";
-import { AI_MUSIC_MONTHLY_TRACKS, musicLengthMs, musicPrompt } from "@/lib/ai-music";
+import { musicLengthMs, musicPrompt } from "@/lib/ai-music";
+import { CREDIT_COSTS } from "@/lib/plans";
 import { MOTION_LOOK_IDS, type MotionLookId } from "@/motion/looks";
 
 function monthStartUtc() {
@@ -68,7 +69,7 @@ async function composeOnWorker(prompt: string, lengthMs: number): Promise<ArrayB
   return audio;
 }
 
-/** Tracks made this month and the allowance (null: no limit, the app's owner). */
+/** Tracks made this month, what one costs, and your credits. */
 export const getAiMusicUsage = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -79,7 +80,14 @@ export const getAiMusicUsage = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .gte("created_at", monthStartUtc().toISOString());
     if (error) throw new Error(error.message);
-    return { used: count ?? 0, limit: isAppOwner(context.userId) ? null : AI_MUSIC_MONTHLY_TRACKS };
+    const { creditBalance } = await import("@/lib/credits.server");
+    return {
+      used: count ?? 0,
+      cost: CREDIT_COSTS.music,
+      credits: isAppOwner(context.userId)
+        ? { balance: 0, unlimited: true }
+        : await creditBalance(context.userId),
+    };
   });
 
 /**
@@ -131,21 +139,6 @@ export async function makeAiMusicFor(
     if (videoMs <= 0) throw new Error("Add your footage first: the music is made to its length.");
     const lengthMs = musicLengthMs(videoMs);
 
-    // The monthly allowance (the app's owner has none).
-    const { isAppOwner } = await import("@/lib/owner.server");
-    const owner = isAppOwner(userId);
-    const { count, error: uErr } = await db
-      .from("music_usage")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .gte("created_at", monthStartUtc().toISOString());
-    if (uErr) throw new Error(uErr.message);
-    if (!owner && (count ?? 0) >= AI_MUSIC_MONTHLY_TRACKS) {
-      throw new Error(
-        `You've made all ${AI_MUSIC_MONTHLY_TRACKS} AI music tracks this month. It resets on the 1st; the built-in music and your own songs are unlimited.`,
-      );
-    }
-
     const prompt = [musicPrompt(data.look), data.note ? `Also: ${data.note}.` : ""]
       .filter(Boolean)
       .join(" ");
@@ -159,7 +152,19 @@ export async function makeAiMusicFor(
       .select("id")
       .single();
     if (iErr) throw new Error(iErr.message);
+    // Paid for before it's made; given back if it fails.
+    const { refundCredits, spendCredits } = await import("@/lib/credits.server");
+    let spend: string | null;
+    try {
+      spend = await spendCredits(userId, "music", CREDIT_COSTS.music, {
+        projectId: data.project_id,
+      });
+    } catch (e) {
+      await supabaseAdmin.from("music_usage").delete().eq("id", usage.id);
+      throw e;
+    }
     const giveBack = async () => {
+      await refundCredits(spend);
       const { error } = await supabaseAdmin.from("music_usage").delete().eq("id", usage.id);
       if (error) console.error("[makeAiMusic] Couldn't give back the use:", error.message);
     };

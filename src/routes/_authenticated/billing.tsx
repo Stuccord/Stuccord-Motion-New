@@ -4,36 +4,39 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
-import { Check, Clock, Mail } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { Check, CreditCard, Loader2, Mail } from "lucide-react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { getUsageStats } from "@/lib/projects.functions";
-import { AI_VOICE_MONTHLY_CHARS, getAiVoiceUsage } from "@/lib/voiceover.functions";
+import { toast } from "sonner";
 import { listAllowances } from "@/lib/teams.functions";
-import { MAX_UPLOAD_MB } from "@/lib/upload-rules";
-import { isUnlimited } from "@/lib/plans";
+import {
+  buyCredits,
+  changePlan,
+  getBilling,
+  manageSubscription,
+  startCheckout,
+} from "@/lib/billing.functions";
+import { openCheckout } from "@/lib/paddle-checkout";
+import { confirmDialog } from "@/components/confirm-dialog";
+import {
+  CREDIT_PACKS,
+  CREDIT_PRICE_LIST,
+  PACK_CREDITS_DAYS,
+  PLANS,
+  PLAN_IDS,
+  isUnlimited,
+  planFeatures,
+  type BillingInterval,
+  type CreditPackId,
+  type PaidPlanId,
+  type PlanId,
+} from "@/lib/plans";
 
 export const Route = createFileRoute("/_authenticated/billing")({
   head: () => ({ meta: [{ title: "Billing — Stuccord Motion" }] }),
   component: BillingPage,
 });
-
-// What the free plan really includes (and enforces): see submitRender and
-// startBrowserRender in src/lib/projects.functions.ts, and the upload limit
-// in src/routes/api/authenticated/uploads/presign.ts; AI voice in
-// src/lib/voiceover.functions.ts.
-const INCLUDED = [
-  "5 exports a month (cloud or browser)",
-  "Cloud exports in 1080p; browser exports up to 4K",
-  'A small "Made with Stuccord" watermark in a bottom corner',
-  "Word-by-word captions from your speech",
-  "Music and sound effects, quieter under your voice",
-  "Voiceovers: record your own (no limit) or AI voice, " +
-    `${AI_VOICE_MONTHLY_CHARS.toLocaleString("en")} characters a month`,
-  "B-roll, images and picture-in-picture",
-  "9:16, 16:9 and 1:1 videos",
-  `Uploads up to ${MAX_UPLOAD_MB} MB per file`,
-];
 
 function nextResetLabel() {
   const now = new Date();
@@ -52,12 +55,6 @@ function BillingPage() {
     rendersThisMonth: allowances.personal.used,
     renderCap: allowances.personal.cap,
   };
-  const fetchVoiceUsage = useServerFn(getAiVoiceUsage);
-  const voice = useQuery({
-    queryKey: ["ai-voice-usage"],
-    queryFn: () => fetchVoiceUsage(),
-    retry: false,
-  });
 
   const used = data?.rendersThisMonth ?? 0;
   const cap = data?.renderCap ?? 5;
@@ -99,26 +96,8 @@ function BillingPage() {
           <div className="mt-3 max-w-sm">
             <Progress value={pct} className="h-1.5 bg-white/10" />
           </div>
-          {!isUnlimited(cap) && (
-            <p className="mt-3 text-xs text-white/70" data-plans-soon>
-              Paid plans with more exports are coming soon.
-            </p>
-          )}
-          {voice.data && (
-            <div className="mt-4 max-w-sm">
-              <div className="text-sm text-white/70">
-                AI voice:{" "}
-                <span className="tabular-nums font-medium text-white">
-                  {voice.data.used.toLocaleString()}
-                </span>{" "}
-                of {voice.data.limit.toLocaleString()} characters used this month
-              </div>
-              <Progress
-                value={Math.min(100, Math.round((voice.data.used / voice.data.limit) * 100))}
-                className="h-1.5 bg-white/10 mt-2"
-              />
-            </div>
-          )}
+          <PlanStatus />
+          <CreditsLine />
         </div>
       </Card>
 
@@ -148,45 +127,361 @@ function BillingPage() {
         </Card>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <Card className="p-6">
-          <div className="caps-label text-sm">What's included</div>
-          <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            {INCLUDED.map((f) => (
-              <li key={f} className="flex items-start gap-2 text-[13px]">
-                <Check className="w-3.5 h-3.5 text-emerald-400 mt-1 shrink-0" /> {f}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-5 text-xs text-muted-foreground leading-relaxed">
-            Exports that fail don&apos;t count. When you&apos;ve used all {cap}, exporting pauses
-            until the 1st of next month; you can keep editing meanwhile.
-          </p>
-        </Card>
+      <PlanPicker />
+      <CreditPacks />
 
-        <Card className="p-6">
-          <div className="flex items-center gap-2 caps-label text-sm">
-            <Clock className="w-4 h-4 text-foreground/70" /> Paid plans
-          </div>
-          <p className="mt-3 text-[13px] text-muted-foreground leading-relaxed">
-            Paid plans aren&apos;t available yet, so there&apos;s nothing to pay and no card needed.
-            Everyone is on the free plan for now.
-          </p>
-          <p className="mt-3 text-[13px] text-muted-foreground leading-relaxed">
-            Need more than {cap} exports a month? Tell us what you&apos;re making.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button asChild size="sm">
-              <a href="mailto:support@stuccord.com?subject=More%20exports">
-                <Mail className="w-3.5 h-3.5" /> Email us
-              </a>
-            </Button>
-            <Button asChild size="sm" variant="outline">
-              <Link to="/analytics">See your activity</Link>
-            </Button>
-          </div>
-        </Card>
-      </div>
+      <p className="mt-6 text-xs text-muted-foreground leading-relaxed">
+        Limits reset on the 1st of each month. Exports that fail don&apos;t count. Payments, tax and
+        invoices are handled by Paddle, our reseller. Questions?{" "}
+        <a className="underline" href="mailto:support@stuccord.com?subject=Billing">
+          <Mail className="inline w-3 h-3" /> support@stuccord.com
+        </a>
+      </p>
     </AppShell>
+  );
+}
+
+function useBilling() {
+  const fetchBilling = useServerFn(getBilling);
+  return useQuery({ queryKey: ["billing"], queryFn: () => fetchBilling() });
+}
+
+function dateLabel(iso: string | null | undefined) {
+  return iso
+    ? new Date(iso).toLocaleDateString(undefined, {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : null;
+}
+
+/** Renewal, cancellation or a failed payment, under the current plan. */
+function PlanStatus() {
+  const { data } = useBilling();
+  const sub = data?.subscription;
+  if (!sub) return null;
+  const every = sub.interval === "year" ? "yearly" : "monthly";
+  return (
+    <p className="mt-3 text-xs text-white/70" data-plan-status>
+      {sub.pastDue
+        ? "Your last payment didn't go through. Paddle will try again; update your card under Manage subscription."
+        : sub.endsAt
+          ? `Cancelled: your plan stays until ${dateLabel(sub.endsAt)}, then you're back on Free.`
+          : `Billed ${every}${sub.renewsAt ? ` · renews ${dateLabel(sub.renewsAt)}` : ""}.`}
+    </p>
+  );
+}
+
+/** The plans side by side: start one, switch between them, or manage the subscription. */
+function PlanPicker() {
+  const qc = useQueryClient();
+  const billing = useBilling();
+  const checkout = useServerFn(startCheckout);
+  const change = useServerFn(changePlan);
+  const manage = useServerFn(manageSubscription);
+  const fetchBilling = useServerFn(getBilling);
+  const [chosenInterval, setChosenInterval] = useState<BillingInterval | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const data = billing.data;
+  const current: PlanId = data?.plan ?? "free";
+  const currentInterval = data?.subscription?.interval ?? null;
+  const interval: BillingInterval = chosenInterval ?? currentInterval ?? "month";
+
+  /** After paying, waits (up to a minute) for Paddle to confirm, then shows the new plan. */
+  async function waitForPlan(from: PlanId): Promise<boolean> {
+    for (let i = 0; i < 30; i++) {
+      const next = await fetchBilling();
+      if (next.plan !== from) {
+        await qc.invalidateQueries();
+        return true;
+      }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    await qc.invalidateQueries();
+    return false;
+  }
+
+  async function choose(plan: PaidPlanId) {
+    if (!data) return;
+    setBusy(plan);
+    try {
+      const p = PLANS[plan];
+      if (current === "free") {
+        const tx = await checkout({ data: { plan, interval } });
+        const paid = await openCheckout({
+          transactionId: tx.transactionId,
+          token: data.paddle.token ?? "",
+          environment: data.paddle.environment,
+          email: tx.knownCustomer ? null : data.email,
+        });
+        if (!paid) return;
+        toast.success(`Payment received. Switching you to ${p.label}…`);
+        if (await waitForPlan(current)) toast.success(`You're on ${p.label}.`);
+        else toast.message("Your plan will switch in a minute or two. Refresh this page soon.");
+      } else {
+        const price =
+          interval === "year" ? `$${p.priceYearly} a year` : `$${p.priceMonthly} a month`;
+        const ok = await confirmDialog({
+          title: `Switch to ${p.label}?`,
+          description: `You'll pay ${price} from now on. The difference for the rest of this period is charged (or credited) to your card today.`,
+          confirmLabel: `Switch to ${p.label}`,
+        });
+        if (!ok) return;
+        await change({ data: { plan, interval } });
+        await qc.invalidateQueries();
+        toast.success(`You're on ${p.label}.`);
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function openManage() {
+    setBusy("manage");
+    try {
+      const { url } = await manage();
+      window.open(url, "_blank", "noopener");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't open the subscription page.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section className="mb-2" data-plan-picker>
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+        <div>
+          <div className="caps-label text-sm">Plans</div>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Yearly: pay for 10 months, get 12. Cancel any time; your plan runs to the end of what
+            you&apos;ve paid for.
+          </p>
+        </div>
+        <div className="inline-flex rounded-md border border-white/10 p-0.5 text-xs" role="group">
+          {(["month", "year"] as const).map((i) => (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={interval === i}
+              onClick={() => setChosenInterval(i)}
+              className={
+                "rounded px-3 py-1.5 transition " +
+                (interval === i ? "bg-primary text-primary-foreground" : "text-muted-foreground")
+              }
+            >
+              {i === "month" ? "Monthly" : "Yearly"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        {PLAN_IDS.map((id) => {
+          const p = PLANS[id];
+          const isCurrent = id === current && (id === "free" || currentInterval === interval);
+          const price = interval === "year" ? p.priceYearly : p.priceMonthly;
+          let action: React.ReactNode = null;
+          if (data?.owner) {
+            action = null;
+          } else if (isCurrent) {
+            action = (
+              <Button size="sm" variant="outline" disabled className="w-full">
+                Your plan
+              </Button>
+            );
+          } else if (id !== "free") {
+            const label =
+              current === "free"
+                ? `Choose ${p.label}`
+                : current === id
+                  ? `Switch to ${interval === "year" ? "yearly" : "monthly"}`
+                  : `Switch to ${p.label}`;
+            action = (
+              <Button
+                size="sm"
+                className="w-full"
+                disabled={!data?.ready || busy !== null}
+                onClick={() => void choose(id)}
+              >
+                {busy === id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {data && !data.ready ? "Opening soon" : label}
+              </Button>
+            );
+          }
+          return (
+            <Card
+              key={id}
+              className={
+                "p-6 flex flex-col " + (id === current ? "border-primary/60" : "border-white/10")
+              }
+              data-plan={id}
+            >
+              <div className="flex items-center justify-between">
+                <div className="caps-label text-sm">{p.label}</div>
+                {id === current && !data?.owner && (
+                  <Badge className="text-[10px]" variant="outline">
+                    Current
+                  </Badge>
+                )}
+              </div>
+              <div className="mt-3 flex items-baseline gap-1">
+                <span className="text-3xl font-semibold tabular-nums">${price}</span>
+                {price > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    / {interval === "year" ? "year" : "month"}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">{p.tagline}</p>
+              <ul className="mt-4 space-y-2 flex-1">
+                {planFeatures(p).map((f) => (
+                  <li key={f} className="flex items-start gap-2 text-[13px]">
+                    <Check className="w-3.5 h-3.5 text-emerald-400 mt-1 shrink-0" /> {f}
+                  </li>
+                ))}
+              </ul>
+              {action && <div className="mt-5">{action}</div>}
+            </Card>
+          );
+        })}
+      </div>
+
+      {data?.owner && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Your account is the app owner&apos;s: it has no limits and never pays.
+        </p>
+      )}
+      {data?.subscription && (
+        <div className="mt-4">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void openManage()}
+            disabled={busy !== null}
+          >
+            {busy === "manage" ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <CreditCard className="w-3.5 h-3.5" />
+            )}
+            Manage subscription (card, invoices, cancel)
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Your credits now, under the plan. */
+function CreditsLine() {
+  const { data } = useBilling();
+  if (!data) return null;
+  const c = data.credits;
+  return (
+    <div className="mt-4 text-sm text-white/70" data-credits>
+      {c.unlimited ? (
+        "Credits: no limit on your account"
+      ) : (
+        <>
+          <span className="text-2xl font-semibold tabular-nums text-white">
+            {c.balance.toLocaleString()}
+          </span>{" "}
+          credits · {PLANS[data.plan].monthlyCredits.toLocaleString()} come with your plan each
+          month
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Buy extra credits, and what each action costs. */
+function CreditPacks() {
+  const qc = useQueryClient();
+  const billing = useBilling();
+  const buy = useServerFn(buyCredits);
+  const fetchBilling = useServerFn(getBilling);
+  const [busy, setBusy] = useState<CreditPackId | null>(null);
+  const data = billing.data;
+
+  async function choose(pack: CreditPackId) {
+    if (!data) return;
+    setBusy(pack);
+    try {
+      const before = data.credits.balance;
+      const tx = await buy({ data: { pack } });
+      const paid = await openCheckout({
+        transactionId: tx.transactionId,
+        token: data.paddle.token ?? "",
+        environment: data.paddle.environment,
+        email: tx.knownCustomer ? null : data.email,
+      });
+      if (!paid) return;
+      toast.success("Payment received. Adding your credits…");
+      for (let i = 0; i < 30; i++) {
+        const next = await fetchBilling();
+        if (next.credits.balance > before) break;
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+      await qc.invalidateQueries();
+      toast.success("Your credits are in.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section className="mt-6 grid gap-4 lg:grid-cols-[1fr_1fr]" data-credit-packs>
+      <Card className="p-6">
+        <div className="caps-label text-sm">Extra credits</div>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          On any plan, Free included. Pack credits last {Math.round(PACK_CREDITS_DAYS / 30)} months;
+          your plan&apos;s monthly credits are used first.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {CREDIT_PACKS.map((p) => (
+            <div key={p.id} className="rounded-lg border border-white/10 p-4" data-pack={p.id}>
+              <div className="text-2xl font-semibold tabular-nums">
+                {p.credits.toLocaleString()}
+              </div>
+              <div className="text-xs text-muted-foreground">credits for ${p.price}</div>
+              {!data?.owner && (
+                <Button
+                  size="sm"
+                  className="w-full mt-3"
+                  disabled={!data?.packsReady || busy !== null}
+                  onClick={() => void choose(p.id)}
+                >
+                  {busy === p.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {data && !data.packsReady ? "Opening soon" : `Buy for $${p.price}`}
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card className="p-6">
+        <div className="caps-label text-sm">What uses credits</div>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Taken when you start an action; given back if it fails.
+        </p>
+        <ul className="mt-4 divide-y divide-white/5 text-[13px]">
+          {CREDIT_PRICE_LIST.map((row) => (
+            <li key={row.what} className="flex items-baseline justify-between gap-3 py-1.5">
+              <span>{row.what}</span>
+              <span className="tabular-nums text-muted-foreground shrink-0">
+                {row.credits === "free" ? "free" : `${row.credits} credits`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </section>
   );
 }

@@ -11,19 +11,59 @@ export const Route = createFileRoute("/terms")({
 
 function TermsPage() {
   return (
-    <LegalPage title="Terms of service" updated="31 October 2026">
+    <LegalPage title="Terms of service" updated="30 November 2026">
       <p>
         These terms apply when you use Stuccord, an online editor that turns your footage into
         edited videos. By creating an account you agree to them.
       </p>
 
       <section>
-        <h2>The beta</h2>
+        <h2>Plans and payments</h2>
         <p>
-          Stuccord is in beta and free to use within the monthly limits shown on the Billing page.
-          Features and limits may change; paid plans may be added later, and we&rsquo;ll tell you
-          before anything you use starts to cost money. We work to keep the service running, but
-          it&rsquo;s provided as it is, without guarantees of availability.
+          Stuccord has a free plan and paid plans (Creator and Pro). AI actions (AI edits,
+          pictures, animated pictures, music, Studio voice and AI voiceovers) use credits; the
+          Billing page shows what each one costs. Each plan gives credits every billing month (Free:
+          every calendar month); they end with that month and don&rsquo;t carry over. Credits are
+          taken when you start an action and given back if it fails. Extra credits bought as a
+          credit pack last 12 months. Credits have no cash value and can&rsquo;t be transferred.
+          Exports have their own monthly limit, shown on the Billing page. We work to keep the
+          service running, but it&rsquo;s provided as it is, without guarantees of availability.
+        </p>
+        <p>
+          Our order process is conducted by our online reseller Paddle.com. Paddle.com is the
+          Merchant of Record for all our orders: Paddle takes the payment, handles tax and sends
+          your receipts and invoices, under{" "}
+          <a href="https://www.paddle.com/legal/checkout-buyer-terms" target="_blank" rel="noreferrer">
+            Paddle&rsquo;s buyer terms
+          </a>
+          .
+        </p>
+        <ul>
+          <li>Paid plans renew automatically each month or year until you cancel.</li>
+          <li>
+            Cancel any time from the Billing page (Manage subscription). Your plan stays until the
+            end of the period you&rsquo;ve paid for, then you&rsquo;re back on the free plan.
+          </li>
+          <li>
+            Changing plan takes effect at once; the difference for the rest of the period is charged
+            or credited.
+          </li>
+          <li>
+            If a renewal payment fails, Paddle tries again for a while; if it still can&rsquo;t take
+            it, the subscription ends and you&rsquo;re back on the free plan.
+          </li>
+          <li>We&rsquo;ll tell you before a price you pay goes up.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Refunds</h2>
+        <p>
+          If you&rsquo;re not happy, ask for a refund within 14 days of your first payment for a
+          plan, or of buying a credit pack you haven&rsquo;t used, and you&rsquo;ll get it in full
+          (a refunded pack&rsquo;s credits are removed). After that, payments aren&rsquo;t refunded, but you
+          can cancel so you&rsquo;re not charged again. Write to us at {SUPPORT_EMAIL} or reply to
+          your Paddle receipt; refunds go back to the card you paid with.
         </p>
       </section>
 

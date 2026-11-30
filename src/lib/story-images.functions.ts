@@ -2,7 +2,7 @@
 //
 // The editor asks for one picture at a time (so it can show progress, and
 // later scenes can use the story's first picture as a style reference). The
-// server checks edit rights and the monthly allowance, makes the picture
+// server checks edit rights and takes the picture's credits, makes the picture
 // with Higgsfield or Gemini (story-images.server.ts), stores it in the private
 // motion-images bucket in the project's folder, and returns its path; the
 // editor puts the path in the plan, which saveMotionPlan checks. Uploaded
@@ -18,6 +18,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { CREDIT_COSTS } from "@/lib/plans";
 import type { Database, Json } from "@/integrations/supabase/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -28,7 +29,7 @@ import {
 } from "@/lib/motion-plan";
 import {
   hmacHex,
-  imageAllowance,
+  creditState,
   projectCartoon,
   workerEndpoint,
 } from "@/lib/motion-plan.functions";
@@ -48,17 +49,10 @@ const inFolder = (path: string, folder: string) =>
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 
-/** Refuses when the month's AI pictures are used up. */
-async function checkAllowance(userId: string, teamId: string | null) {
-  const allowance = await imageAllowance(userId, teamId);
-  if (allowance.used >= allowance.cap) {
-    throw new Error(
-      allowance.team
-        ? `${allowance.team.name} has used all ${allowance.cap} AI pictures this month.`
-        : `You've used all ${allowance.cap} AI pictures this month.`,
-    );
-  }
-  return allowance;
+/** Pays for one AI picture before it's made; returns the spend, to give back if it fails. */
+async function payForPicture(userId: string, projectId: string) {
+  const { spendCredits } = await import("@/lib/credits.server");
+  return spendCredits(userId, "picture", CREDIT_COSTS.picture, { projectId });
 }
 
 /** A stored picture's bytes, or null when it's gone. */
@@ -69,7 +63,7 @@ async function downloadImage(admin: Admin, path: string) {
     : null;
 }
 
-/** Counts a made picture against the allowance, stores it, and links it. */
+/** Records a made picture, stores it, and links it. */
 async function keepImage(
   admin: Admin,
   run: { userId: string; teamId: string | null; projectId: string; model: string },
@@ -143,14 +137,13 @@ export async function makeSceneImageFor(
       "Make the speaker's cartoon first (Cartoon of the speaker, in the Graphics panel).",
     );
   }
-  const allowance = await checkAllowance(userId, project.team_id);
-
   const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
   const reference = data.reference_path ? await downloadImage(admin, data.reference_path) : null;
   const character = cartoon ? await downloadImage(admin, cartoon.image) : null;
   if (cartoon && !character) throw new Error("The speaker's cartoon is missing. Make it again.");
 
   const { generateSceneImage, imageModel, ImageError } = await import("@/lib/story-images.server");
+  const spend = await payForPicture(userId, project.id);
   let image;
   try {
     image = await generateSceneImage({
@@ -163,6 +156,8 @@ export async function makeSceneImageFor(
       look: data.look ?? null,
     });
   } catch (e) {
+    const { refundCredits } = await import("@/lib/credits.server");
+    await refundCredits(spend);
     throw new Error(e instanceof ImageError ? e.message : "Couldn't make the picture.");
   }
   const kept = await keepImage(
@@ -176,7 +171,7 @@ export async function makeSceneImageFor(
     folder,
     image,
   );
-  return { ...kept, images: { ...allowance, used: allowance.used + 1 } };
+  return { ...kept, credits: await creditState(userId) };
 }
 
 /**
@@ -202,18 +197,19 @@ export const makeSpeakerCartoon = createServerFn({ method: "POST" })
     const folder = sceneImageFolder(project.user_id, project.id);
     if (!inFolder(data.photo_path, folder))
       throw new Error("That photo isn't one of this project's.");
-    const allowance = await checkAllowance(context.userId, project.team_id);
-
     const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
     const photo = await downloadImage(admin, data.photo_path);
     if (!photo) throw new Error("The photo didn't upload. Try again.");
 
     const { generateSpeakerCartoon, imageModel, ImageError } =
       await import("@/lib/story-images.server");
+    const spend = await payForPicture(context.userId, project.id);
     let image;
     try {
       image = await generateSpeakerCartoon(photo);
     } catch (e) {
+      const { refundCredits } = await import("@/lib/credits.server");
+      await refundCredits(spend);
       throw new Error(e instanceof ImageError ? e.message : "Couldn't make the cartoon.");
     }
     const kept = await keepImage(
@@ -241,7 +237,7 @@ export const makeSpeakerCartoon = createServerFn({ method: "POST" })
       .update({ motion_character: character as unknown as Json })
       .eq("id", project.id);
     if (error) throw new Error(error.message);
-    return { character, url: kept.url, images: { ...allowance, used: allowance.used + 1 } };
+    return { character, url: kept.url, credits: await creditState(context.userId) };
   });
 
 /** A one-time link to upload the user's own picture for a scene. */

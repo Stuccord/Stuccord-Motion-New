@@ -18,6 +18,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { isImageFilename } from "@/lib/media-kind";
+import { CREDIT_COSTS } from "@/lib/plans";
 import {
   parseMotionPlan,
   withSpeakerLook,
@@ -52,7 +53,12 @@ import {
   workerEndpoint,
 } from "@/lib/motion-plan.functions";
 import { makeSceneImageFor } from "@/lib/story-images.functions";
-import { checkClipFor, startClipFor } from "@/lib/story-clips.functions";
+import {
+  checkClipFor,
+  clipAllowance,
+  clipRefusal,
+  startClipFor,
+} from "@/lib/story-clips.functions";
 import { makeAiMusicFor } from "@/lib/music.functions";
 import { describeSpeakerFor } from "@/lib/speaker-look.functions";
 import { startCloudRender } from "@/lib/projects.functions";
@@ -470,8 +476,17 @@ class Run {
         );
         return next();
       }
+      // As many as the credits pay for (the first scenes first); none without enough.
+      const credits = await clipAllowance(this.userId);
+      if (!credits.ok) {
+        await this.mark("animate", "skipped", clipRefusal(credits.balance));
+        return next();
+      }
+      const affordable = credits.unlimited
+        ? jobs.length
+        : Math.floor(credits.balance / CREDIT_COSTS.clip);
       clips = await Promise.all(
-        jobs.map(async (job): Promise<AutoClip> => {
+        jobs.slice(0, affordable).map(async (job): Promise<AutoClip> => {
           const c: AutoClip = {
             ...job,
             request_id: null,

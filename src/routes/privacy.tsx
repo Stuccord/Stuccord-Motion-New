@@ -11,7 +11,7 @@ export const Route = createFileRoute("/privacy")({
 
 function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="31 October 2026">
+    <LegalPage title="Privacy policy" updated="30 November 2026">
       <p>
         Stuccord is a video editor: you upload footage, and Stuccord edits it with captions,
         motion graphics, sounds and music. This page explains what we keep, who helps us run the
@@ -25,7 +25,8 @@ function PrivacyPage() {
           <li>What you make: projects, the files you upload (video, images, audio), transcripts of your speech, scripts and notes you add, the graphics plan, AI pictures, your speaker cartoon if you make one, your brand kit and finished exports.</li>
           <li>Teams: the teams you belong to, your role, and invites.</li>
           <li>Connected accounts: if you connect YouTube, TikTok or Instagram, the access tokens to post for you, stored encrypted.</li>
-          <li>Usage: how many exports, AI plans, AI pictures and AI voice characters you used this month, to apply the free limits.</li>
+          <li>Usage: your exports this month, and your credits: what you were given and what you spent them on, to apply your plan&rsquo;s limits.</li>
+          <li>Your plan: which plan you&rsquo;re on, when it renews or ends, and the Paddle customer and subscription IDs. We never see or keep your card details.</li>
         </ul>
       </section>
 
@@ -49,6 +50,7 @@ function PrivacyPage() {
           <li><strong>Anthropic (Claude)</strong>: planning the motion graphics and writing hook lines (your transcript, title, script and notes).</li>
           <li><strong>Higgsfield</strong> (and the AI model provider it runs, such as xAI&rsquo;s Grok Image), or <strong>Google (Gemini)</strong> as a backup: AI pictures for story scenes and cartoons (the picture descriptions and, for your speaker cartoon or scenes with you in them, a photo of you, only after you confirm you&rsquo;re that person or have their permission).</li>
           <li><strong>YouTube, TikTok and Instagram</strong>: only when you connect an account and post to it.</li>
+          <li><strong>Paddle</strong>: our reseller and merchant of record for paid plans (your email, billing address, payment details and what you bought, to take payments, handle tax and send invoices).</li>
           <li><strong>Sentry</strong>: error reports when something breaks (the error, the page it happened on, your browser type and your account&rsquo;s ID number; never your email, files or videos).</li>
         </ul>
       </section>

@@ -76,12 +76,17 @@ export interface AIMotionPanelProps {
     /** Recordings still being cleaned for the preview, and ones ready. */
     preparing: number;
     ready: number;
-    /** Studio voice: minutes used this month and the allowance (null: no limit), and recordings left out. */
-    studio?: { usedSeconds: number; limitSeconds: number | null; over: number };
+    /** Studio voice: minutes used this month, credits a minute, your credits, and recordings left out. */
+    studio?: {
+      usedSeconds: number;
+      perMinute: number;
+      credits: { balance: number; unlimited: boolean };
+      over: number;
+    };
   };
 }
 
-/** Seconds as whole minutes for the allowance line ("3", "under 1"). */
+/** Seconds as whole minutes for the usage line ("3", "under 1"). */
 const minutes = (seconds: number) =>
   seconds > 0 && seconds < 60 ? "under 1" : String(Math.round(seconds / 60));
 
@@ -113,13 +118,14 @@ function NoiseRemoval({ noise }: { noise: NonNullable<AIMotionPanelProps["noise"
       <p className="text-[10px] leading-relaxed text-neutral-500 mb-2">{NOISE_MODE_HINT[mode]}</p>
       {mode === "studio" && noise.studio && (
         <p className="text-[10px] leading-relaxed text-neutral-400 mb-2">
-          {noise.studio.limitSeconds == null
-            ? "Studio minutes: unlimited"
-            : `${minutes(noise.studio.usedSeconds)} of ${minutes(noise.studio.limitSeconds)} Studio minutes used this month (each recording counts once)`}
+          {noise.studio.credits.unlimited
+            ? "Studio voice: no limit on your account"
+            : `Studio voice: ${noise.studio.perMinute} credits a minute, once per recording · you have ${noise.studio.credits.balance} · ${minutes(noise.studio.usedSeconds)} min used this month`}
           {noise.studio.over > 0 && (
             <span className="block text-amber-300/90">
-              The minutes are used up: {noise.studio.over} recording
-              {noise.studio.over === 1 ? "" : "s"} will be cleaned with Auto. They reset on the 1st.
+              Not enough credits: {noise.studio.over} recording
+              {noise.studio.over === 1 ? "" : "s"} will be cleaned with Auto. Get more on the
+              Billing page.
             </span>
           )}
         </p>
@@ -176,7 +182,8 @@ function AiMusicMaker({
   const usage = useQuery({ queryKey: ["ai-music-usage"], queryFn: () => usageFn() });
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const left = usage.data?.limit == null ? null : Math.max(0, usage.data.limit - usage.data.used);
+  const credits = usage.data?.credits;
+  const short = !!credits && !credits.unlimited && credits.balance < (usage.data?.cost ?? 0);
   const make = async () => {
     setBusy(true);
     try {
@@ -200,7 +207,9 @@ function AiMusicMaker({
           <Music2 className="h-3 w-3 text-violet-400" /> AI music for this video
         </span>
         <span className="text-[10px] text-neutral-500">
-          {left == null ? "Unlimited" : `${left} left this month`}
+          {!credits || credits.unlimited
+            ? "No limit"
+            : `${usage.data?.cost} credits · you have ${credits.balance}`}
         </span>
       </div>
       <p className="mb-2 text-[10px] leading-snug text-neutral-500">
@@ -217,7 +226,7 @@ function AiMusicMaker({
       <Button
         size="sm"
         className="h-7 w-full text-[11px]"
-        disabled={busy || left === 0}
+        disabled={busy || short}
         onClick={make}
       >
         {busy ? (

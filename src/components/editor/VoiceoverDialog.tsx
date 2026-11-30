@@ -21,6 +21,7 @@ import {
   listAiVoices,
   type AiVoice,
 } from "@/lib/voiceover.functions";
+import { aiVoiceCredits } from "@/lib/plans";
 
 /** Longest recording (the file is kept as WAV, about 4 MB a minute). */
 const MAX_RECORD_MS = 5 * 60 * 1000;
@@ -388,9 +389,10 @@ function AiTab({
 
   const list = voices.data?.voices ?? [];
   const voice = list.find((v) => v.voice_id === voiceId) ?? list[0] ?? null;
-  const left = usage.data ? Math.max(0, usage.data.limit - usage.data.used) : null;
   const chars = text.trim().length;
-  const tooLong = left != null && chars > left;
+  const cost = chars ? aiVoiceCredits(chars) : 0;
+  const credits = usage.data?.credits;
+  const tooLong = !!credits && !credits.unlimited && cost > credits.balance;
 
   const preview = (v: AiVoice) => {
     previewEl.current?.pause();
@@ -488,7 +490,7 @@ function AiTab({
         <div className="flex justify-between text-[10px] uppercase tracking-wider text-neutral-500">
           <span>Script</span>
           <span className={cn("normal-case tracking-normal", tooLong && "text-amber-300")}>
-            {chars} / {Math.min(AI_VOICE_MAX_CHARS, left ?? AI_VOICE_MAX_CHARS)}
+            {chars} / {AI_VOICE_MAX_CHARS}
           </span>
         </div>
         <Textarea
@@ -499,16 +501,18 @@ function AiTab({
           className="bg-white/5 border-white/10 text-sm resize-none"
         />
         <p className="text-[11px] text-neutral-500">
-          {usage.data
-            ? `${left!.toLocaleString()} of ${usage.data.limit.toLocaleString()} AI voice characters left this month (resets on the 1st).`
-            : "Checking this month's AI voice allowance…"}
-          {tooLong && " Shorten the script, or record it yourself."}
+          {!credits
+            ? "Checking your credits…"
+            : credits.unlimited
+              ? "AI voice: no limit on your account."
+              : `${usage.data!.per1000} credits per 1,000 characters${chars ? ` · this one: ${cost}` : ""} · you have ${credits.balance}.`}
+          {tooLong && " Not enough credits: shorten the script, record it yourself, or get more on the Billing page."}
         </p>
       </div>
 
       <Button
         className="w-full bg-sky-600 hover:bg-sky-500 text-white"
-        disabled={!voice || chars === 0 || tooLong || making || left == null}
+        disabled={!voice || chars === 0 || tooLong || making || !credits}
         onClick={() => void make()}
       >
         {making ? (

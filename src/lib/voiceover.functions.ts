@@ -7,9 +7,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-import { AI_VOICE_MONTHLY_CHARS } from "@/lib/ai-voice";
 import { WORKER_SECRET_MISMATCH, workerSecret } from "@/lib/worker-secret";
-export { AI_VOICE_MONTHLY_CHARS };
+import { CREDIT_COSTS, aiVoiceCredits } from "@/lib/plans";
 /** Longest script in one go. */
 export const AI_VOICE_MAX_CHARS = 2500;
 
@@ -91,7 +90,7 @@ export const listAiVoices = createServerFn({ method: "GET" })
     return { voices: voicesCache.voices };
   });
 
-/** Characters used this month and the allowance. */
+/** Characters used this month, what they cost in credits, and your credits. */
 export const getAiVoiceUsage = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -105,7 +104,14 @@ export const getAiVoiceUsage = createServerFn({ method: "GET" })
     const used = (data ?? []).reduce((n, r) => n + (r.characters ?? 0), 0);
     const resets = new Date(start);
     resets.setUTCMonth(resets.getUTCMonth() + 1);
-    return { used, limit: AI_VOICE_MONTHLY_CHARS, resets_at: resets.toISOString() };
+    const { creditBalance } = await import("@/lib/credits.server");
+    return {
+      used,
+      resets_at: resets.toISOString(),
+      /** Credits per started 1,000 characters. */
+      per1000: CREDIT_COSTS.ai_voice_1000_chars,
+      credits: await creditBalance(context.userId),
+    };
   });
 
 /**
@@ -129,24 +135,7 @@ export const makeAiVoiceover = createServerFn({ method: "POST" })
     const { projectForEdit } = await import("@/lib/projects.functions");
     const { folder } = await projectForEdit(context.supabase, data.project_id, context.userId);
 
-    // The monthly allowance (counted in characters, like the voice service).
     const chars = data.text.length;
-    const { data: rows, error: uErr } = await context.supabase
-      .from("tts_usage")
-      .select("characters")
-      .eq("user_id", context.userId)
-      .gte("created_at", monthStartUtc().toISOString());
-    if (uErr) throw new Error(uErr.message);
-    const used = (rows ?? []).reduce((n, r) => n + (r.characters ?? 0), 0);
-    const left = Math.max(0, AI_VOICE_MONTHLY_CHARS - used);
-    if (chars > left) {
-      throw new Error(
-        left === 0
-          ? "You've used this month's AI voice. It resets on the 1st; recording your own voice is unlimited."
-          : `That's ${chars} characters, and ${left} are left this month. Shorten the script, or record it yourself.`,
-      );
-    }
-
     // Counted before it's made (so two at once can't both pass); given back
     // if it fails. Users can only read this table, so the server writes it.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -161,7 +150,19 @@ export const makeAiVoiceover = createServerFn({ method: "POST" })
       .select("id")
       .single();
     if (iErr) throw new Error(iErr.message);
+    // Paid for before it's made; given back if it fails.
+    const { refundCredits, spendCredits } = await import("@/lib/credits.server");
+    let spend: string | null;
+    try {
+      spend = await spendCredits(context.userId, "ai_voice", aiVoiceCredits(chars), {
+        projectId: data.project_id,
+      });
+    } catch (e) {
+      await supabaseAdmin.from("tts_usage").delete().eq("id", usage.id);
+      throw e;
+    }
     const giveBack = async () => {
+      await refundCredits(spend);
       const { error } = await supabaseAdmin.from("tts_usage").delete().eq("id", usage.id);
       if (error) console.error("[makeAiVoiceover] Couldn't give back the use:", error.message);
     };

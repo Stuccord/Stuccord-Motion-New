@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getUsageStats } from "@/lib/projects.functions";
+import { getCredits } from "@/lib/billing.functions";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -111,6 +112,13 @@ export function AppShell({
   const { data: usage } = useQuery({
     queryKey: ["usage-stats", ws.id],
     queryFn: () => fetchStats({ data: { workspace: ws.id } }),
+    staleTime: 30_000,
+  });
+  // Your credits (AI actions spend them; src/lib/credits.server.ts).
+  const fetchCredits = useServerFn(getCredits);
+  const { data: credits } = useQuery({
+    queryKey: ["credits"],
+    queryFn: () => fetchCredits(),
     staleTime: 30_000,
   });
   const used = usage?.rendersThisMonth ?? 0;
@@ -242,6 +250,14 @@ export function AppShell({
             <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground/70">
               <Gift className="w-3 h-3" /> {usage?.allowance.plan ?? "Free"} plan
             </div>
+            {credits && !credits.unlimited && !("unknown" in credits) && (
+              <div className="mt-2 flex items-baseline gap-1.5" data-credit-balance>
+                <span className="text-lg font-semibold tabular-nums text-foreground">
+                  {credits.balance.toLocaleString()}
+                </span>
+                <span className="text-xs text-muted-foreground">credits</span>
+              </div>
+            )}
             <div className="mt-2 text-xs text-foreground leading-relaxed">
               {isUnlimited(cap) ? (
                 <>
@@ -267,7 +283,7 @@ export function AppShell({
               className="w-full mt-3 h-8 text-xs"
               onClick={() => navigate({ to: "/billing" })}
             >
-              Plan &amp; usage
+              Plan &amp; credits
             </Button>
           </div>
         </div>
