@@ -23,6 +23,19 @@ import {
   Scissors,
   Undo2,
   Wand2,
+  Bell,
+  Settings,
+  User,
+  MousePointer2,
+  Search,
+  ChevronDown,
+  SkipBack,
+  SkipForward,
+  Rewind,
+  FastForward,
+  Maximize2,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import logoUrl from "@/assets/logo-white.svg";
 import { planFor } from "@/lib/plans";
@@ -152,23 +165,22 @@ function Hero() {
           </a>
         </div>
 
-        <div className="mt-8 grid items-center gap-10 lg:mt-6 lg:grid-cols-[1fr_auto_1fr] lg:gap-8">
-          {/* Left: the first half of the line, then the pitch and buttons. */}
-          <div className="text-center lg:text-left">
-            <div aria-hidden className={HERO_WORDS + " lg:text-right"}>
-              Upload
-              <br />
-              the take.
-            </div>
-            <div aria-hidden className={HERO_WORDS + " mt-1 lg:hidden"}>
-              Get the <SelectedWord>edit.</SelectedWord>
-            </div>
-            <p className="mx-auto mt-6 max-w-md text-[16px] leading-relaxed text-muted-foreground lg:ml-auto lg:mr-0 lg:text-right">
+        <div className="mt-8 grid items-end gap-8 lg:mt-6 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+          {/* Left: the whole line, with the key word selected like a graphic in the editor. */}
+          <div aria-hidden className={HERO_WORDS + " text-center lg:text-left"}>
+            Upload the take.
+            <br />
+            Get the <SelectedWord>edit.</SelectedWord>
+          </div>
+
+          {/* Right: the pitch and buttons. */}
+          <div className="text-center lg:pb-2 lg:text-left">
+            <p className="mx-auto max-w-md text-[16px] leading-relaxed text-muted-foreground lg:mx-0">
               Stuccord turns a raw talking-head video into a finished motion-graphics edit:
               captions, graphics on your words, AI story scenes, zooms and studio sound. Made for
               you, automatically.
             </p>
-            <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:justify-end">
+            <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:justify-start">
               <a
                 href="/auth"
                 className="group inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-[15px] font-semibold text-primary-foreground shadow-[0_10px_40px_-10px_color-mix(in_oklab,var(--color-primary)_70%,transparent)] transition-all hover:-translate-y-px"
@@ -184,7 +196,7 @@ function Hero() {
                 Before and after
               </a>
             </div>
-            <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground lg:justify-end">
+            <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground lg:justify-start">
               {["No card", "Free to start", "Your footage never trains AI"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-foreground/70" />
@@ -193,76 +205,14 @@ function Hero() {
               ))}
             </ul>
           </div>
+        </div>
 
-          {/* Centre: the phone, with the editor's pieces floating round it. */}
-          <div className="relative mx-auto">
-            <PhoneEditor />
-            <FloatCard className="-left-40 top-[58%] hidden xl:block">
-              <div className="flex items-center gap-2.5">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-white/[0.06] text-foreground/70">
-                  <Captions className="h-3.5 w-3.5" />
-                </span>
-                <div>
-                  <div className="text-[10px] text-muted-foreground">Captions · word by word</div>
-                  <div className="text-[12px] font-medium text-foreground">
-                    You&rsquo;ve been there <span className="text-foreground/70">before</span>
-                  </div>
-                </div>
-              </div>
-            </FloatCard>
-            <FloatCard className="-right-48 top-[12%] hidden xl:block">
-              <div className="mb-2 flex items-center justify-between text-[10px] text-muted-foreground">
-                <span>AI story scenes</span>
-                <Wand2 className="h-3 w-3 text-foreground/70" />
-              </div>
-              <div className="flex gap-1.5">
-                {[editingDesk, btsStudio].map((src) => (
-                  <img
-                    key={src}
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    className="h-[70px] w-[54px] rounded-lg object-cover"
-                  />
-                ))}
-                <div className="grid h-[70px] w-[54px] place-items-center rounded-lg border border-dashed border-white/20 text-[9px] text-muted-foreground">
-                  <span className="flex flex-col items-center gap-1">
-                    <ImagePlus className="h-3.5 w-3.5" />
-                    Next
-                  </span>
-                </div>
-              </div>
-            </FloatCard>
-            <FloatCard className="-bottom-4 -left-28 hidden xl:block">
-              <MakingProgress />
-            </FloatCard>
-            <FloatCard className="-right-40 top-[40%] hidden xl:block">
-              <div className="mb-2 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                <Palette className="h-3 w-3" />
-                Looks
-              </div>
-              <div className="flex gap-1.5">
-                {["#8b5cf6", "#e5e7eb", "#f59e0b", "#22d3ee", "#f5e6c8"].map((c, i) => (
-                  <span
-                    key={c}
-                    className={
-                      "h-5 w-5 rounded-full border " +
-                      (i === 0 ? "border-white ring-2 ring-primary/50" : "border-white/20")
-                    }
-                    style={{ background: c }}
-                  />
-                ))}
-              </div>
-            </FloatCard>
-          </div>
-
-          {/* Right: the second half of the line, with the key word selected
-              like a graphic in the editor. */}
-          <div aria-hidden className={HERO_WORDS + " hidden self-end pb-10 lg:block"}>
-            Get the
-            <br />
-            <SelectedWord>edit.</SelectedWord>
-          </div>
+        {/* The editor window, with the auto edit's progress floating off its edge. */}
+        <div className="relative mx-auto mt-14 max-w-6xl">
+          <DesktopEditor />
+          <FloatCard className="-right-12 top-[46%] hidden xl:block">
+            <MakingProgress />
+          </FloatCard>
         </div>
 
         <dl className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-hairline bg-hairline text-center md:grid-cols-4">
@@ -284,7 +234,7 @@ function Hero() {
 }
 
 const HERO_WORDS =
-  "font-display text-[56px] font-bold uppercase leading-[0.9] tracking-[-0.03em] text-foreground sm:text-[76px] lg:text-[84px] xl:text-[104px]";
+  "font-display text-[56px] font-bold uppercase leading-[0.9] tracking-[-0.03em] text-foreground sm:text-[76px] lg:text-[84px] xl:text-[96px]";
 
 /** A word with an editor's selection box round it: handles at the corners. */
 function SelectedWord({ children }: { children: React.ReactNode }) {
@@ -378,131 +328,314 @@ function HeroCurve() {
   );
 }
 
-/** The phone in the middle: the finished video on top, the editor's tracks below. */
-function PhoneEditor() {
+/** The editor window under the headline: assets, the video, the AI edit panel and the timeline. */
+function DesktopEditor() {
   const wave = [
     4, 9, 14, 8, 16, 22, 12, 18, 26, 14, 9, 20, 28, 16, 10, 6, 14, 22, 18, 12, 8, 16, 24, 12, 7, 13,
-    19, 11,
+    19, 11, 6, 15, 23, 17, 9, 12, 20, 26, 14, 8, 18, 10, 6, 14, 21, 13, 9, 17, 24, 11,
   ];
+  const rail = [Layers, Scissors, Type, Captions, Wand2, ImagePlus, Music2, Palette];
+  const assets = [
+    { src: creatorPortrait, name: "take-03.mp4" },
+    { src: editingDesk, name: "story-1.png" },
+    { src: btsStudio, name: "story-2.png" },
+    { src: null, name: "music.mp3" },
+  ];
+  const ruler = ["00:00", "00:02", "00:04", "00:06", "00:08"];
   return (
-    <div className="relative w-[270px] rounded-[44px] border border-white/15 bg-[#0b0b12] p-2.5 shadow-[0_40px_100px_-30px_color-mix(in_oklab,var(--color-primary)_60%,black)] sm:w-[300px]">
-      <div className="overflow-hidden rounded-[36px] bg-black">
-        {/* Status bar */}
-        <div className="flex items-center justify-between px-6 pb-1 pt-3 text-[11px] font-semibold text-white">
-          <span>9:41</span>
-          <span className="h-5 w-20 rounded-full bg-[#0b0b12]" />
-          <span className="flex gap-1">
-            <span className="h-2 w-3 rounded-sm bg-white/80" />
-            <span className="h-2 w-4 rounded-sm bg-white/80" />
-          </span>
-        </div>
-
-        {/* The finished video */}
-        <div className="relative mx-2.5 mt-1 aspect-[4/5] overflow-hidden rounded-2xl">
-          <img
-            src={creatorPortrait}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/70" />
-          <div className="absolute inset-x-3 top-3 flex items-center justify-between text-[10px] font-medium text-white/90">
-            <span className="rounded-md bg-black/40 px-1.5 py-0.5 backdrop-blur">
-              3-second hook
-            </span>
-            <span className="rounded-md bg-primary px-1.5 py-0.5 text-primary-foreground">
-              1080p
-            </span>
-          </div>
-          <div className="absolute inset-x-3 bottom-4 text-center font-display text-[19px] font-bold uppercase leading-[1.05] text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.7)]">
-            You&rsquo;ve been{" "}
-            <span className="inline-block -rotate-1 rounded-md bg-primary px-1.5 text-primary-foreground">
-              there
-            </span>{" "}
-            before
-          </div>
-        </div>
-
-        {/* Transport */}
-        <div className="flex items-center justify-between px-4 pt-2.5 text-[10px] text-white/70">
+    <div className="relative rounded-2xl p-px [background:linear-gradient(140deg,color-mix(in_oklab,var(--color-primary)_70%,transparent),rgba(255,255,255,0.06)_35%,rgba(255,255,255,0.04)_70%,color-mix(in_oklab,var(--color-primary-glow)_50%,transparent))] shadow-[0_40px_120px_-30px_color-mix(in_oklab,var(--color-primary)_55%,black)]">
+      <div className="overflow-hidden rounded-[15px] bg-[#0b0b10] text-white">
+        {/* Title bar */}
+        <div className="flex items-center gap-4 border-b border-white/[0.07] px-3 py-2 text-[11px]">
           <span className="flex items-center gap-2">
-            <Play className="h-3 w-3 text-white" fill="currentColor" />
-            <span className="tabular-nums text-white">00:04</span>
-            <span className="tabular-nums">/ 00:08</span>
+            <LogoMark className="h-6 w-6" />
+            <span className="font-semibold">Editor</span>
           </span>
-          <span className="flex gap-2.5">
-            <Undo2 className="h-3 w-3" />
-            <Redo2 className="h-3 w-3" />
+          <span className="hidden gap-3 text-white/55 md:flex">
+            {["File", "Edit", "View", "Help"].map((m) => (
+              <span key={m}>{m}</span>
+            ))}
+          </span>
+          <span className="mx-auto hidden items-center gap-2 text-white/55 sm:flex">
+            Rendering
+            <span className="h-1 w-28 overflow-hidden rounded-full bg-white/10">
+              <span className="block h-full w-[58%] rounded-full bg-primary" />
+            </span>
+            <span className="tabular-nums">58%</span>
+          </span>
+          <span className="ml-auto flex items-center gap-3 text-white/55 sm:ml-0">
+            <Bell className="hidden h-3.5 w-3.5 sm:block" />
+            <Settings className="hidden h-3.5 w-3.5 sm:block" />
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-white/10">
+              <User className="h-3 w-3" />
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground">
+              <Upload className="h-3 w-3" />
+              Export
+            </span>
           </span>
         </div>
 
-        {/* Tracks */}
-        <div className="relative mt-2 space-y-1.5 px-2.5 pb-2">
-          <div className="absolute bottom-1 top-0 left-[46%] z-10 w-px bg-primary-glow shadow-[0_0_8px_var(--color-primary-glow)]">
-            <span className="absolute -left-1 -top-1 h-2 w-2 rotate-45 bg-primary-glow" />
-          </div>
-          <Track icon={Layers}>
-            <span className="w-[34%] rounded-md bg-primary/70 px-1.5 text-[8px] leading-4 text-white">
-              Key line
-            </span>
-            <span className="ml-[6%] w-[44%] rounded-md bg-primary-glow/60 px-1.5 text-[8px] leading-4 text-white">
-              Story · 2 scenes
-            </span>
-          </Track>
-          <Track icon={Captions}>
-            {[16, 22, 14, 20, 12].map((w, i) => (
-              <span
-                key={i}
-                className="mr-[3%] rounded bg-white/25"
-                style={{ width: `${w}%`, height: 10 }}
-              />
+        <div className="flex">
+          {/* Tool rail */}
+          <div className="hidden flex-col items-center gap-4 border-r border-white/[0.07] px-2.5 py-4 text-white/45 md:flex">
+            <MousePointer2 className="h-4 w-4 text-primary" />
+            {rail.map((Icon, i) => (
+              <Icon key={i} className="h-4 w-4" />
             ))}
-          </Track>
-          <Track icon={Volume2}>
-            <span className="flex h-4 w-full items-center gap-[2px]">
-              {wave.map((h, i) => (
+          </div>
+
+          {/* Assets */}
+          <div className="hidden w-[210px] shrink-0 border-r border-white/[0.07] p-3 lg:block">
+            <div className="text-[12px] font-semibold">Project assets</div>
+            <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2 py-1.5 text-[10px] text-white/40">
+              <Search className="h-3 w-3" />
+              Search footage &amp; files
+            </div>
+            <div className="mt-3 flex gap-3 border-b border-white/[0.07] text-[10px] text-white/45">
+              {["Footage", "All", "Pictures", "Sound"].map((t) => (
                 <span
-                  key={i}
-                  className="w-full rounded-full bg-primary-glow/70"
-                  style={{ height: `${h / 2}px` }}
+                  key={t}
+                  className={
+                    t === "All" ? "-mb-px border-b border-primary pb-1.5 text-white" : "pb-1.5"
+                  }
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {assets.map((a) => (
+                <div key={a.name}>
+                  {a.src ? (
+                    <img
+                      src={a.src}
+                      alt=""
+                      loading="lazy"
+                      className="h-[58px] w-full rounded-lg object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-[58px] w-full items-center justify-center gap-[3px] rounded-lg bg-white/[0.05]">
+                      {[8, 16, 11, 20, 14, 9, 17].map((h, i) => (
+                        <span
+                          key={i}
+                          className="w-[3px] rounded-full bg-primary-glow/80"
+                          style={{ height: h }}
+                        />
+                      ))}
+                    </span>
+                  )}
+                  <div className="mt-1 truncate text-[9px] text-white/50">{a.name}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Preview */}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-center justify-center gap-1 pt-2.5 text-[10px] text-white/55">
+              Projects / <span className="text-white">hook-take-03</span>
+              <ChevronDown className="h-3 w-3" />
+            </div>
+            <div className="flex flex-1 items-center justify-center px-4 py-3">
+              <div className="relative aspect-[9/16] w-[150px] overflow-hidden rounded-xl ring-1 ring-white/10 sm:w-[170px]">
+                <img
+                  src={creatorPortrait}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/70" />
+                <span className="absolute right-2 top-2 rounded bg-primary px-1 py-0.5 text-[8px] font-medium text-primary-foreground">
+                  1080p
+                </span>
+                <div className="absolute inset-x-2 bottom-5 text-center font-display text-[13px] font-bold uppercase leading-[1.05] [text-shadow:0_2px_10px_rgba(0,0,0,0.7)]">
+                  You&rsquo;ve been{" "}
+                  <span className="inline-block -rotate-1 rounded bg-primary px-1 text-primary-foreground">
+                    there
+                  </span>{" "}
+                  before
+                </div>
+              </div>
+            </div>
+            {/* Transport */}
+            <div className="flex items-center justify-between border-t border-white/[0.07] px-3 py-2 text-[10px] text-white/55">
+              <span className="tabular-nums">
+                <span className="text-white">00:04</span> / 00:08
+              </span>
+              <span className="flex items-center gap-3">
+                <SkipBack className="h-3 w-3" />
+                <Rewind className="h-3 w-3" />
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-black">
+                  <Play className="h-2.5 w-2.5" fill="currentColor" />
+                </span>
+                <FastForward className="h-3 w-3" />
+                <SkipForward className="h-3 w-3" />
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 tabular-nums">100%</span>
+                <Maximize2 className="h-3 w-3" />
+              </span>
+            </div>
+          </div>
+
+          {/* AI edit panel */}
+          <div className="hidden w-[230px] shrink-0 border-l border-white/[0.07] p-3 lg:block">
+            <div className="flex gap-3 border-b border-white/[0.07] text-[10px] text-white/45">
+              {["Captions", "AI edit", "Sound", "Look"].map((t) => (
+                <span
+                  key={t}
+                  className={
+                    t === "AI edit" ? "-mb-px border-b border-primary pb-1.5 text-white" : "pb-1.5"
+                  }
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center gap-1.5 text-[12px] font-semibold">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              Auto edit
+            </div>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-white/45">
+              Captions, graphics on your words, story scenes and sound, planned from what you say.
+            </p>
+            <div className="mt-3 space-y-2">
+              {["Cut fillers & retakes", "Story scenes", "Studio voice"].map((t) => (
+                <div
+                  key={t}
+                  className="flex items-center justify-between text-[10px] text-white/75"
+                >
+                  {t}
+                  <span className="flex h-3.5 w-6 items-center justify-end rounded-full bg-primary p-[2px]">
+                    <span className="h-2.5 w-2.5 rounded-full bg-white" />
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 text-[10px] text-white/45">Look</div>
+            <div className="mt-1.5 flex gap-1.5">
+              {["#ff5a1f", "#e5e7eb", "#f59e0b", "#22d3ee", "#f5e6c8"].map((c, i) => (
+                <span
+                  key={c}
+                  className={
+                    "h-4 w-4 rounded-full border " +
+                    (i === 0 ? "border-white ring-2 ring-primary/50" : "border-white/20")
+                  }
+                  style={{ background: c }}
                 />
               ))}
-            </span>
-          </Track>
-          <Track icon={Film}>
-            {[creatorPortrait, phoneShort, creatorPortrait, phoneShort].map((src, i) => (
-              <img
-                key={i}
-                src={src}
-                alt=""
-                loading="lazy"
-                className="mr-[2%] h-5 w-[23%] rounded object-cover"
-              />
-            ))}
-          </Track>
+            </div>
+            <div className="mt-4 rounded-lg border border-dashed border-white/15 px-2 py-3 text-center text-[9px] uppercase tracking-widest text-white/40">
+              <Plus className="mx-auto mb-1 h-3.5 w-3.5" />
+              Drop a picture
+            </div>
+          </div>
         </div>
 
-        {/* Tools */}
-        <div className="flex items-center justify-around border-t border-white/10 px-4 py-2.5 text-white/60">
-          <Scissors className="h-3.5 w-3.5" />
-          <Wand2 className="h-3.5 w-3.5" />
-          <span className="grid h-7 w-7 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <Captions className="h-3.5 w-3.5" />
-          </span>
-          <Music2 className="h-3.5 w-3.5" />
-          <Palette className="h-3.5 w-3.5" />
+        {/* Timeline */}
+        <div className="border-t border-white/[0.07]">
+          <div className="flex items-center gap-3 px-3 py-1.5 text-[10px] text-white/45">
+            <span className="flex items-center gap-1.5">
+              Speed <span className="rounded bg-primary/20 px-1 text-primary">1.0x</span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <ZoomOut className="h-3 w-3" />
+              <span className="relative h-0.5 w-16 rounded-full bg-white/15">
+                <span className="absolute -top-[3px] left-1/2 h-2 w-2 rounded-full bg-primary" />
+              </span>
+              <ZoomIn className="h-3 w-3" />
+            </span>
+            <span className="ml-auto flex gap-2.5">
+              <Undo2 className="h-3 w-3" />
+              <Redo2 className="h-3 w-3" />
+            </span>
+          </div>
+          <div className="flex">
+            <div className="hidden w-[110px] shrink-0 space-y-1.5 border-r border-white/[0.07] px-3 pb-3 pt-6 text-[10px] text-white/55 sm:block">
+              {[
+                [Layers, "Graphics"],
+                [Captions, "Captions"],
+                [Volume2, "Voice"],
+                [Film, "Footage"],
+              ].map(([Icon, l]) => {
+                const I = Icon as typeof Film;
+                return (
+                  <div key={l as string} className="flex h-6 items-center gap-1.5">
+                    <I className="h-3 w-3" />
+                    {l as string}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="relative min-w-0 flex-1 space-y-1.5 px-3 pb-3">
+              <div className="flex h-5 items-end justify-between text-[9px] tabular-nums text-white/35">
+                {ruler.map((r) => (
+                  <span key={r}>{r}</span>
+                ))}
+              </div>
+              <div className="pointer-events-none absolute bottom-2 top-1 left-[52%] z-10 w-px bg-primary-glow shadow-[0_0_8px_var(--color-primary-glow)]">
+                <span className="absolute -left-1 -top-0.5 h-2 w-2 rotate-45 bg-primary-glow" />
+              </div>
+              <Track>
+                <span className="w-[30%] truncate rounded-md bg-primary/75 px-2 text-[9px] leading-5">
+                  Key line
+                </span>
+                <span className="ml-[8%] w-[40%] truncate rounded-md bg-primary-glow/60 px-2 text-[9px] leading-5">
+                  Story · 2 scenes
+                </span>
+              </Track>
+              <Track>
+                {[12, 16, 10, 14, 9, 13, 11].map((w, i) => (
+                  <span
+                    key={i}
+                    className="mr-[2%] truncate rounded bg-white/[0.12] px-1.5 text-[8px] leading-4 text-white/60"
+                    style={{ width: `${w}%` }}
+                  >
+                    T
+                  </span>
+                ))}
+              </Track>
+              <Track>
+                <span className="flex h-4 w-full items-center gap-[2px]">
+                  {wave.map((h, i) => (
+                    <span
+                      key={i}
+                      className="w-full rounded-full bg-primary-glow/70"
+                      style={{ height: `${h / 2}px` }}
+                    />
+                  ))}
+                </span>
+              </Track>
+              <Track>
+                {[
+                  creatorPortrait,
+                  phoneShort,
+                  creatorPortrait,
+                  phoneShort,
+                  creatorPortrait,
+                  phoneShort,
+                ].map((src, i) => (
+                  <img
+                    key={i}
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    className="mr-[1%] h-5 w-[15.6%] rounded object-cover"
+                  />
+                ))}
+              </Track>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function Track({ icon: Icon, children }: { icon: typeof Film; children: React.ReactNode }) {
+function Track({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-1.5">
-      <Icon className="h-3 w-3 shrink-0 text-white/50" />
-      <div className="flex h-5 flex-1 items-center overflow-hidden rounded-md bg-white/[0.04] px-1">
-        {children}
-      </div>
+    <div className="flex h-6 items-center overflow-hidden rounded-md bg-white/[0.04] px-1">
+      {children}
     </div>
   );
 }
