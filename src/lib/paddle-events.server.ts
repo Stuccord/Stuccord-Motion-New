@@ -37,7 +37,12 @@ export async function applyEvent(type: string, at: string, data: unknown): Promi
     if (adj?.action !== "refund" || adj.status !== "approved" || !adj.transaction_id) {
       return "not an approved refund";
     }
-    const { revokePack } = await import("@/lib/credits.server");
+    const { revokePack, revokePlanCredits } = await import("@/lib/credits.server");
+    // A plan payment refunded: what's left of the plan's credits goes too.
+    if (adj.subscription_id) {
+      await revokePlanCredits(adj.subscription_id);
+      return "plan credits taken back";
+    }
     await revokePack(adj.transaction_id);
     return "pack taken back (if it was one)";
   }

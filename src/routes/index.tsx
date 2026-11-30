@@ -1365,7 +1365,7 @@ const PRICING = PLAN_IDS.map((id) => {
   return {
     name: p.label,
     price: `$${p.priceMonthly}`,
-    yearly: p.priceYearly ? `or $${p.priceYearly} a year (2 months free)` : "No card needed",
+    yearly: p.priceYearly ? `or $${p.priceYearly} a year` : "No card needed",
     tag: p.tagline,
     features: planFeatures(p),
     cta: id === "free" ? "Start free" : `Get ${p.label}`,

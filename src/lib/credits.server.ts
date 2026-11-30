@@ -207,3 +207,27 @@ export async function revokePack(transactionId: string): Promise<void> {
     .eq("ref", `pack:${transactionId}`);
   if (error) throw new Error(`Couldn't take back the pack: ${error.message}`);
 }
+
+/**
+ * Takes back what's left of the plan credits of the account a refunded
+ * subscription belongs to (so a refund can't be kept and its credits used).
+ */
+export async function revokePlanCredits(subscriptionId: string): Promise<void> {
+  const db = await admin();
+  const { data: sub } = await db
+    .from("subscriptions")
+    .select("user_id")
+    .eq("paddle_subscription_id", subscriptionId)
+    .maybeSingle();
+  if (!sub?.user_id) {
+    console.error(`[credits] Refunded subscription ${subscriptionId} isn't tied to an account`);
+    return;
+  }
+  const { error } = await db
+    .from("credit_grants")
+    .update({ remaining: 0 })
+    .eq("user_id", sub.user_id)
+    .eq("source", "plan")
+    .gt("remaining", 0);
+  if (error) throw new Error(`Couldn't take back the plan credits: ${error.message}`);
+}

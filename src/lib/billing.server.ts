@@ -11,8 +11,12 @@ async function admin() {
   return supabaseAdmin;
 }
 
-/** Paddle statuses that keep the plan (past_due: a renewal is being retried). */
-const KEEPS_PLAN = new Set(["active", "trialing", "past_due"]);
+/**
+ * Paddle statuses that give the plan: paid (active), or a renewal being
+ * retried (past_due). Never a free trial ("trialing"): nobody gets a plan or
+ * its credits before they've paid, even if a trial is set up in Paddle.
+ */
+const KEEPS_PLAN = new Set(["active", "past_due"]);
 
 /** The plan a subscription row gives (Free once it's cancelled or paused). */
 export function planOfRow(row: { plan: string; status: string } | null | undefined): PlanId {

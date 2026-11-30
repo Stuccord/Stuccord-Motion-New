@@ -258,8 +258,7 @@ function PlanPicker() {
         <div>
           <div className="caps-label text-sm">Plans</div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Yearly: pay for 10 months, get 12. Cancel any time; your plan runs to the end of what
-            you&apos;ve paid for.
+            Cancel any time; your plan runs to the end of what you&apos;ve paid for.
           </p>
         </div>
         <div className="inline-flex rounded-md border border-white/10 p-0.5 text-xs" role="group">

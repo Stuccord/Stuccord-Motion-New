@@ -21,7 +21,7 @@ export type Plan = {
   label: string;
   /** One line under the plan's name. */
   tagline: string;
-  /** US dollars a month, and a year (10 months' price for 12), for display. */
+  /** US dollars a month, and a year, for display. */
   priceMonthly: number;
   priceYearly: number;
   /** Credits each billing month (yearly plans too: a month's worth each month). */
@@ -52,6 +52,7 @@ export const PLANS: Record<PlanId, Plan> = {
     label: "Creator",
     tagline: "For creators posting every week.",
     priceMonthly: 29,
+    // A lower price for paying a year up front; never free time (paid first).
     priceYearly: 290,
     monthlyCredits: 300,
     personalExports: 100,

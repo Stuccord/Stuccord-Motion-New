@@ -59,11 +59,13 @@ function TermsPage() {
       <section>
         <h2>Refunds</h2>
         <p>
-          If you&rsquo;re not happy, ask for a refund within 14 days of your first payment for a
-          plan, or of buying a credit pack you haven&rsquo;t used, and you&rsquo;ll get it in full
-          (a refunded pack&rsquo;s credits are removed). After that, payments aren&rsquo;t refunded, but you
-          can cancel so you&rsquo;re not charged again. Write to us at {SUPPORT_EMAIL} or reply to
-          your Paddle receipt; refunds go back to the card you paid with.
+          Your plan and its credits start as soon as you pay; there&rsquo;s no free trial. Once you
+          start using the credits a payment gave you (for a plan or a credit pack), that payment
+          isn&rsquo;t refunded. If you haven&rsquo;t used any of its credits, you can ask for a full
+          refund within 14 days of paying; a refunded pack&rsquo;s or plan&rsquo;s credits are
+          removed. You can cancel any time so you&rsquo;re not charged again. Write to us at{" "}
+          {SUPPORT_EMAIL} or reply to your Paddle receipt; refunds go back to the card you paid
+          with. This doesn&rsquo;t limit any refund rights the law gives you where you live.
         </p>
       </section>
 

@@ -157,6 +157,8 @@ export type PaddleAdjustment = {
   action?: string;
   status?: string;
   transaction_id?: string;
+  /** Set when the refunded payment was for a plan. */
+  subscription_id?: string | null;
 };
 
 /** The parts of a Paddle subscription the app uses. */
