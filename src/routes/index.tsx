@@ -168,9 +168,10 @@ function Hero() {
         <div className="mt-8 grid items-end gap-8 lg:mt-6 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
           {/* Left: the whole line, with the key word selected like a graphic in the editor. */}
           <div aria-hidden className={HERO_WORDS + " text-center lg:text-left"}>
-            Upload the take.
-            <br />
-            Get the <SelectedWord>edit.</SelectedWord>
+            <span className="block whitespace-nowrap">Upload the take.</span>
+            <span className="block whitespace-nowrap">
+              Get the <SelectedWord>edit.</SelectedWord>
+            </span>
           </div>
 
           {/* Right: the pitch and buttons. */}
@@ -234,7 +235,7 @@ function Hero() {
 }
 
 const HERO_WORDS =
-  "font-display text-[56px] font-bold uppercase leading-[0.9] tracking-[-0.03em] text-foreground sm:text-[76px] lg:text-[84px] xl:text-[96px]";
+  "font-display text-[30px] font-bold uppercase leading-[1] tracking-[-0.03em] text-foreground sm:text-[44px] lg:text-[46px] xl:text-[58px]";
 
 /** A word with an editor's selection box round it: handles at the corners. */
 function SelectedWord({ children }: { children: React.ReactNode }) {
