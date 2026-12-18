@@ -6,7 +6,23 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi"] },
+  {
+    // Build output, generated code and downloaded assets: not ours to lint
+    ignores: [
+      "dist",
+      ".output",
+      ".vinxi",
+      ".nitro",
+      ".tanstack",
+      ".wrangler",
+      "docs",
+      "public",
+      "src/routeTree.gen.ts",
+      "render-worker/graphics-bundle",
+      "render-worker/models",
+      "render-worker/luts",
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /mcp
-Disallow: /.lovable/
 Disallow: /reset-password
