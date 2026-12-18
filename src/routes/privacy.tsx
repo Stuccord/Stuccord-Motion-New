@@ -11,7 +11,7 @@ export const Route = createFileRoute("/privacy")({
 
 function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="30 November 2026">
+    <LegalPage title="Privacy policy" updated="18 December 2026">
       <p>
         Stuccord is a video editor: you upload footage, and Stuccord edits it with captions,
         motion graphics, sounds and music. This page explains what we keep, who helps us run the
@@ -48,7 +48,8 @@ function PrivacyPage() {
           <li><strong>Render</strong>: hosting the app and the video rendering service, which downloads your files to edit them.</li>
           <li><strong>ElevenLabs</strong>: speech-to-text (your audio, to make captions and transcripts) and AI voiceovers (the text you ask it to read).</li>
           <li><strong>Anthropic (Claude)</strong>: planning the motion graphics and writing hook lines (your transcript, title, script and notes).</li>
-          <li><strong>Higgsfield</strong> (and the AI model provider it runs, such as xAI&rsquo;s Grok Image), or <strong>Google (Gemini)</strong> as a backup: AI pictures for story scenes and cartoons (the picture descriptions and, for your speaker cartoon or scenes with you in them, a photo of you, only after you confirm you&rsquo;re that person or have their permission).</li>
+          <li><strong>Higgsfield</strong> (and the AI model provider it runs, such as xAI&rsquo;s Grok Image), or <strong>Google (Gemini)</strong> as a backup: AI pictures for story scenes and cartoons, and Higgsfield also for animating story pictures into short clips (the picture descriptions and, for your speaker cartoon or scenes with you in them, a photo of you, only after you confirm you&rsquo;re that person or have their permission).</li>
+          <li><strong>fal.ai</strong> (running Pixelcut&rsquo;s background removal and Meta&rsquo;s SAM model): cutting the speaker out of the background where a graphic goes behind them (the video frames of those parts of your footage).</li>
           <li><strong>YouTube, TikTok and Instagram</strong>: only when you connect an account and post to it.</li>
           <li><strong>Paddle</strong>: our reseller and merchant of record for paid plans (your email, billing address, payment details and what you bought, to take payments, handle tax and send invoices).</li>
           <li><strong>Sentry</strong>: error reports when something breaks (the error, the page it happened on, your browser type and your account&rsquo;s ID number; never your email, files or videos).</li>

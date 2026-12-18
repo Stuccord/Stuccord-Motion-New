@@ -82,6 +82,21 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   );
 }
 
+/**
+ * The share picture's full address: link previews (X, Facebook, iMessage)
+ * need an absolute URL. On the server it comes from PUBLIC_APP_URL, in the
+ * browser from the page's own address; without either, a relative path.
+ */
+function shareImageUrl(): string {
+  const base =
+    typeof window !== "undefined"
+      ? window.location.origin
+      : typeof process !== "undefined"
+        ? (process.env.PUBLIC_APP_URL ?? "").trim().replace(/\/+$/, "")
+        : "";
+  return `${base}/og-image.png`;
+}
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
@@ -109,20 +124,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Stuccord Motion — AI video editing for motion-driven creators",
       },
       {
-        name: "description",
-        content:
-          "Stuccord Motion Studio automates cinematic, motion-graphics-heavy video edits for content creators.",
-      },
-      {
-        property: "og:description",
-        content:
-          "Stuccord Motion Studio automates cinematic, motion-graphics-heavy video edits for content creators.",
-      },
-      {
         name: "twitter:description",
         content:
           "Stuccord Motion Studio automates cinematic, motion-graphics-heavy video edits for content creators.",
       },
+      // The picture shown when a link to the site is shared (public/og-image.png)
+      { property: "og:image", content: shareImageUrl() },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Stuccord Motion: Upload the take. Get the edit." },
+      { name: "twitter:image", content: shareImageUrl() },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
