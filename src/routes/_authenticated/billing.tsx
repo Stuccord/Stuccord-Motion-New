@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Check, CreditCard, Loader2, Mail } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -44,7 +44,48 @@ function nextResetLabel() {
   return next.toLocaleDateString(undefined, { month: "long", day: "numeric" });
 }
 
+/**
+ * Paddle's own links land here as /billing?_ptxn=txn_… (its "default payment
+ * link"): e.g. its email asking to pay a renewal that failed or to update a
+ * card. Opens Paddle's checkout for that transaction once, then takes the
+ * code out of the address so a refresh doesn't open it again.
+ */
+function usePaddleLink() {
+  const qc = useQueryClient();
+  const billing = useBilling();
+  const done = useRef(false);
+
+  useEffect(() => {
+    if (done.current || !billing.data) return;
+    const url = new URL(window.location.href);
+    const txn = url.searchParams.get("_ptxn");
+    if (!txn) return;
+    done.current = true;
+    url.searchParams.delete("_ptxn");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (!/^txn_[a-z0-9]{10,40}$/.test(txn)) {
+      toast.error("That payment link isn't valid. Open it again from the email.");
+      return;
+    }
+    const { token, environment } = billing.data.paddle;
+    if (!token) {
+      toast.error("Payments aren't set up yet.");
+      return;
+    }
+    openCheckout({ transactionId: txn, token, environment })
+      .then(async (paid) => {
+        if (!paid) return;
+        toast.success("Thanks, that's done. Your plan is up to date.");
+        await qc.invalidateQueries();
+      })
+      .catch((e) =>
+        toast.error(e instanceof Error ? e.message : "Couldn't open the payment form."),
+      );
+  }, [billing.data, qc]);
+}
+
 function BillingPage() {
+  usePaddleLink();
   // Your own allowance (personal projects) and each team's (its projects).
   const fetchAllowances = useServerFn(listAllowances);
   const { data: allowances, isLoading } = useQuery({

@@ -18,7 +18,9 @@ export const Route = createFileRoute("/_authenticated")({
     if (!session?.user || (await needsCode())) {
       throw redirect({
         to: "/auth",
-        search: { next: location.pathname },
+        // The whole path with its query, so a link like Paddle's
+        // /billing?_ptxn=… still works after signing in.
+        search: { next: location.href },
       });
     }
 

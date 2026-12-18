@@ -33,6 +33,8 @@ function AuthPage() {
   const navigate = useNavigate();
   const { next } = Route.useSearch();
   const nextPath = safeRelativePath(next);
+  // A path with its query (e.g. /billing?_ptxn=… from a Paddle email), so
+  // navigate by href, which keeps the query.
   const redirectUrl = nextPath ?? "/dashboard";
 
   const [checkingSession, setCheckingSession] = useState(true);
@@ -59,7 +61,7 @@ function AuthPage() {
           setMode("code");
           setCheckingSession(false);
         } else {
-          navigate({ to: redirectUrl, replace: true });
+          navigate({ href: redirectUrl, replace: true });
         }
       } else {
         setCheckingSession(false);
@@ -69,7 +71,7 @@ function AuthPage() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session?.user || !isMounted) return;
       void needsCode().then((need) => {
-        if (isMounted && !need) navigate({ to: redirectUrl, replace: true });
+        if (isMounted && !need) navigate({ href: redirectUrl, replace: true });
       });
     });
 
@@ -126,7 +128,7 @@ function AuthPage() {
           return;
         }
         toast.success("Welcome back to Stuccord Motion!");
-        navigate({ to: redirectUrl, replace: true });
+        navigate({ href: redirectUrl, replace: true });
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to sign in. Please try again.";
@@ -144,7 +146,7 @@ function AuthPage() {
     try {
       await verifySignInCode(code);
       toast.success("Welcome back to Stuccord Motion!");
-      navigate({ to: redirectUrl, replace: true });
+      navigate({ href: redirectUrl, replace: true });
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "That code didn't work.");
     } finally {
@@ -210,7 +212,7 @@ function AuthPage() {
 
       if (data.session) {
         toast.success("Account created successfully!");
-        navigate({ to: redirectUrl, replace: true });
+        navigate({ href: redirectUrl, replace: true });
       } else if (data.user) {
         setEmailConfirmationSent(true);
         toast.success("Account created! Check your email to confirm.");
