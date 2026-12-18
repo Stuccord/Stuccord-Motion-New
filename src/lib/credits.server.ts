@@ -7,7 +7,8 @@
 // A plan's credits come each billing month: for a paid plan, months counted
 // from its renewal date (a yearly plan too, a month's worth each month); for
 // Free, calendar months. They end with that month. Moving up a plan mid-month
-// adds the difference at once. Pack credits last PACK_CREDITS_DAYS.
+// adds the difference for the part of the month that's left (Paddle charges
+// for those days only), once. Pack credits last PACK_CREDITS_DAYS.
 
 import { isAppOwner } from "@/lib/owner.server";
 import { PACK_CREDITS_DAYS, PLANS, type CreditAction, type PlanId } from "@/lib/plans";
@@ -64,6 +65,21 @@ export function creditMonth(
   return { start: addMonth(anchor, m), end: addMonth(anchor, m + 1) };
 }
 
+/**
+ * The extra credits for moving up a plan `now`: the difference for the part
+ * of the credit month that's left, rounded up.
+ */
+export function upgradeCredits(
+  difference: number,
+  month: { start: Date; end: Date },
+  now = new Date(),
+): number {
+  const length = month.end.getTime() - month.start.getTime();
+  if (difference <= 0 || length <= 0) return 0;
+  const left = Math.min(1, Math.max(0, (month.end.getTime() - now.getTime()) / length));
+  return Math.ceil(difference * left);
+}
+
 /** Makes sure this month's plan credits have been given (once; the difference after an upgrade). */
 export async function ensurePlanCredits(userId: string, now = new Date()): Promise<void> {
   const db = await admin();
@@ -82,10 +98,14 @@ export async function ensurePlanCredits(userId: string, now = new Date()): Promi
     .like("ref", `${base}%`);
   if (error) throw new Error(error.message);
   const had = (given ?? []).reduce((n, g) => n + g.amount, 0);
-  const due = PLANS[plan].monthlyCredits - had;
+  const full = PLANS[plan].monthlyCredits - had;
+  if (full <= 0) return;
+  // The first grant of the month is whole; the extra for a better plan (one
+  // each) only covers the days left, like Paddle's charge for the upgrade.
+  const topUp = (given ?? []).length > 0;
+  const due = topUp ? upgradeCredits(full, month, now) : full;
   if (due <= 0) return;
-  // The first grant of the month, or the extra for a better plan (one each).
-  const ref = (given ?? []).length ? `${base}:${plan}` : base;
+  const ref = topUp ? `${base}:${plan}` : base;
   const { error: gErr } = await db.from("credit_grants").insert({
     user_id: userId,
     source: "plan",

@@ -6,7 +6,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CREDIT_PACK_IDS, PAID_PLAN_IDS, type PlanId } from "@/lib/plans";
+import { CREDIT_PACK_IDS, PAID_PLAN_IDS, isUpgrade, type PlanId } from "@/lib/plans";
 
 const PlanChoice = z.object({
   plan: z.enum(PAID_PLAN_IDS),
@@ -88,7 +88,12 @@ export const startCheckout = createServerFn({ method: "POST" })
     return { transactionId: tx.id, knownCustomer: !!sub?.paddle_customer_id };
   });
 
-/** Moves a running subscription to another plan or interval, charged or credited for the difference now. */
+/**
+ * Moves a running subscription to another plan or interval. An upgrade is
+ * charged now for the days left in the billing period (refused if the card
+ * fails) and gives extra credits for those days. A downgrade gives no refund:
+ * the lower price starts at the next bill, and this month's credits stay.
+ */
 export const changePlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => PlanChoice.parse(d))
@@ -102,12 +107,23 @@ export const changePlan = createServerFn({ method: "POST" })
     const priceId = priceIdFor(data.plan, data.interval);
     if (!priceId) throw new Error("Payments aren't set up yet.");
     if (priceId === sub.paddle_price_id) return { changed: false };
+    const { ensurePlanCredits } = await import("@/lib/credits.server");
+    const from = {
+      plan: planOfRow(sub),
+      interval: (sub.billing_interval ?? "month") as "month" | "year",
+    };
+    const upgrade = isUpgrade(from, data);
+    // This month's credits for the current plan first, so an upgrade only adds
+    // the extra for the days left on top of them.
+    await ensurePlanCredits(context.userId);
     const updated = await paddleApi<import("@/lib/paddle.server").PaddleSubscription>(
       "PATCH",
       `/subscriptions/${encodeURIComponent(sub.paddle_subscription_id)}`,
       {
         items: [{ price_id: priceId, quantity: 1 }],
-        proration_billing_mode: "prorated_immediately",
+        ...(upgrade
+          ? { proration_billing_mode: "prorated_immediately", on_payment_failure: "prevent_change" }
+          : { proration_billing_mode: "do_not_bill" }),
       },
     );
     // Saved now so the new limits apply at once (the webhook says the same later).
@@ -115,7 +131,8 @@ export const changePlan = createServerFn({ method: "POST" })
       { ...updated, custom_data: { user_id: context.userId } },
       updated.updated_at ?? new Date().toISOString(),
     );
-    return { changed: true };
+    if (upgrade) await ensurePlanCredits(context.userId);
+    return { changed: true, upgrade };
   });
 
 /** A link to Paddle's page for this subscription: card, invoices, cancelling. */

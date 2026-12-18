@@ -112,6 +112,22 @@ export function betterPlan(a: PlanId, b: PlanId): PlanId {
   return PLAN_IDS.indexOf(a) >= PLAN_IDS.indexOf(b) ? a : b;
 }
 
+/**
+ * True when moving from one paid plan to another is an upgrade: a bigger plan,
+ * or the same plan paid yearly instead of monthly. An upgrade is charged now
+ * for the days left (with extra credits for those days); a downgrade starts at
+ * the next bill, with no refund for the current one.
+ */
+export function isUpgrade(
+  from: { plan: PlanId; interval: BillingInterval },
+  to: { plan: PlanId; interval: BillingInterval },
+): boolean {
+  const a = PLAN_IDS.indexOf(from.plan);
+  const b = PLAN_IDS.indexOf(to.plan);
+  if (a !== b) return b > a;
+  return from.interval === "month" && to.interval === "year";
+}
+
 export function planFor(id: string | null | undefined): Plan {
   return PLANS[(id ?? "free") as PlanId] ?? PLANS.free;
 }

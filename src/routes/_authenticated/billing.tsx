@@ -26,6 +26,7 @@ import {
   PLANS,
   PLAN_IDS,
   isUnlimited,
+  isUpgrade,
   planFeatures,
   type BillingInterval,
   type CreditPackId,
@@ -264,9 +265,15 @@ function PlanPicker() {
       } else {
         const price =
           interval === "year" ? `$${p.priceYearly} a year` : `$${p.priceMonthly} a month`;
+        const up = isUpgrade(
+          { plan: current, interval: currentInterval ?? "month" },
+          { plan, interval },
+        );
         const ok = await confirmDialog({
           title: `Switch to ${p.label}?`,
-          description: `You'll pay ${price} from now on. The difference for the rest of this period is charged (or credited) to your card today.`,
+          description: up
+            ? `You'll pay ${price} from now on. Today your saved card is charged the difference for the days left in this billing period, and you get extra credits for those days.`
+            : `Your plan changes now, and ${price} starts at your next bill. There's no refund for the period you've paid for, and you keep this month's credits.`,
           confirmLabel: `Switch to ${p.label}`,
         });
         if (!ok) return;
