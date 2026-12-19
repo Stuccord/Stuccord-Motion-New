@@ -10,6 +10,7 @@ import {
   Volume2,
   FileText,
   Play,
+  Pause,
   Check,
   Plus,
   Minus,
@@ -53,6 +54,22 @@ import creatorPortraitGraded from "@/assets/creator-portrait-graded.jpg";
 import editingDesk from "@/assets/editing-desk.jpg";
 import btsStudio from "@/assets/bts-studio.jpg";
 import phoneShort from "@/assets/phone-short.jpg";
+import creator2 from "@/assets/creator-2.jpg";
+import creator3 from "@/assets/creator-3.jpg";
+import studioMics from "@/assets/studio-mics.jpg";
+import deskOverhead from "@/assets/desk-overhead.jpg";
+// A real Stuccord export (Monument look), web copy: 720p, silent.
+import realExportVideo from "@/assets/real-export-monument.mp4";
+import realExportPoster from "@/assets/real-export-monument.jpg";
+import {
+  EditPipeline,
+  ExplodedEdit,
+  HeroFloaters,
+  RotatingWords,
+  ScrollTilt,
+  ShortsRing,
+  type RingShort,
+} from "@/components/landing-motion";
 
 export const Route = createFileRoute("/")({
   component: Landing,
@@ -251,6 +268,7 @@ function Hero() {
   return (
     <section id="top" className="relative -mt-16 overflow-hidden pt-16">
       <HeroBackdrop />
+      <HeroFloaters image={phoneShort} storyImage={btsStudio} />
 
       <div className="relative mx-auto max-w-7xl px-5 pb-20 pt-14 text-center md:pt-20">
         <a
@@ -267,7 +285,7 @@ function Hero() {
         <h1 className="mx-auto mt-7 max-w-5xl animate-fade-up font-heading text-[44px] font-extrabold leading-[1.02] tracking-[-0.045em] text-foreground [animation-delay:80ms] sm:text-[64px] lg:text-[84px]">
           Upload the take.
           <br />
-          Get the <span className="text-brand">finished edit.</span>
+          Get the <RotatingWords />
         </h1>
 
         <p className="mx-auto mt-6 max-w-2xl animate-fade-up text-[17px] leading-relaxed text-ink-soft [animation-delay:160ms] md:text-[19px]">
@@ -310,51 +328,14 @@ function Hero() {
         {/* The product, front and centre, with live cards floating off its edges. */}
         <div className="relative mx-auto mt-16 max-w-6xl animate-fade-up text-left [animation-delay:420ms]">
           <div className="absolute -inset-x-10 -bottom-10 top-10 rounded-[40px] bg-brand opacity-25 blur-3xl" />
-          <div className="relative rounded-[22px] border border-white/60 bg-white/50 p-2 shadow-[0_50px_120px_-40px_rgba(19,19,31,0.45)] backdrop-blur-xl">
-            <DesktopEditor />
-          </div>
-          <FloatCard className="-left-10 top-[30%] hidden xl:block">
-            <MakingProgress />
-          </FloatCard>
-          <FloatCard className="-right-12 top-[18%] hidden [animation-delay:-3s] xl:block">
-            <div className="flex items-center gap-3">
-              <span className={"grid h-9 w-9 place-items-center rounded-xl " + TONES.pink.tile}>
-                <Captions className="h-4 w-4" />
-              </span>
-              <div>
-                <div className="text-[13px] font-semibold text-foreground">Captions added</div>
-                <div className="text-[12px] text-muted-foreground">Word by word, on the beat</div>
-              </div>
+          <ScrollTilt className="relative">
+            <div className="relative rounded-[22px] border border-white/60 bg-white/50 p-2 shadow-[0_50px_120px_-40px_rgba(19,19,31,0.45)] backdrop-blur-xl">
+              <DesktopEditor />
             </div>
-          </FloatCard>
-          <FloatCard className="-right-8 bottom-[14%] hidden [animation-delay:-1.5s] xl:block">
-            <div className="flex items-center gap-3">
-              <span className={"grid h-9 w-9 place-items-center rounded-xl " + TONES.purple.tile}>
-                <Mic2 className="h-4 w-4" />
-              </span>
-              <div>
-                <div className="text-[13px] font-semibold text-foreground">Studio voice</div>
-                <div className="text-[12px] text-muted-foreground">Cleaned and mastered</div>
-              </div>
-            </div>
-          </FloatCard>
+          </ScrollTilt>
         </div>
       </div>
     </section>
-  );
-}
-
-/** A small white card floating gently next to the product shot. */
-function FloatCard({ className, children }: { className: string; children: React.ReactNode }) {
-  return (
-    <div
-      className={
-        "absolute z-20 animate-float rounded-2xl border border-hairline bg-white/95 p-3.5 shadow-[0_24px_60px_-20px_rgba(19,19,31,0.35)] backdrop-blur-xl " +
-        className
-      }
-    >
-      {children}
-    </div>
   );
 }
 
@@ -434,8 +415,151 @@ function Stats() {
   );
 }
 
-/** The editor window under the headline: assets, the video, the AI edit panel and the timeline. */
+/* ------------------------------------------------------------
+   The editor under the headline is a live demo on a 19 s loop,
+   the way Captions and Submagic show theirs (a scripted run, not a
+   static shot):
+     0    – 1.2  a take uploads
+     1.2  – 6    the auto edit runs: checklist, timeline fills in, render %
+     6    – 14   it plays: word-by-word captions, a zoom, story scenes
+     14   – 16   a pointer picks another look (the grade changes)
+     16   – 19   it clicks Export; "Your video is ready"
+   ------------------------------------------------------------ */
+const DEMO_LOOP = 19;
+const DEMO_UPLOAD = 1.2;
+const DEMO_EDIT_END = 6;
+const DEMO_PLAY_END = 14;
+const DEMO_LOOK_CLICK = 15.1;
+const DEMO_EXPORT_CLICK = 16.6;
+
+const DEMO_CHECKS = [
+  "Transcribing",
+  "Planning graphics",
+  "Story scenes",
+  "Studio sound",
+  "Colour grade",
+];
+
+/** Caption lines over the 8 s video: [start s, word] — the starred word gets the accent. */
+const DEMO_LINES: [number, string][][] = [
+  [
+    [0, "Most"],
+    [0.4, "people"],
+    [0.8, "quit"],
+    [1.2, "right"],
+    [1.5, "before"],
+    [1.9, "it"],
+    [2.1, "*works."],
+  ],
+  [
+    [3.1, "That"],
+    [3.4, "night"],
+    [3.8, "changed"],
+    [4.2, "*everything."],
+  ],
+  [
+    [4.9, "I"],
+    [5.1, "almost"],
+    [5.5, "did"],
+    [5.8, "*too."],
+  ],
+  [
+    [6.4, "Here's"],
+    [6.8, "what"],
+    [7.0, "I"],
+    [7.3, "*learned."],
+  ],
+];
+
+function useDemoClock() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [t, setT] = useState(9);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let visible = true;
+    let last = performance.now();
+    let clock = 0;
+    const io =
+      typeof IntersectionObserver !== "undefined" && ref.current
+        ? new IntersectionObserver(([e]) => (visible = e.isIntersecting))
+        : null;
+    if (io && ref.current) io.observe(ref.current);
+    const id = setInterval(() => {
+      const now = performance.now();
+      if (visible) {
+        clock = (clock + (now - last) / 1000) % DEMO_LOOP;
+        setT(clock);
+      }
+      last = now;
+    }, 80);
+    return () => {
+      clearInterval(id);
+      io?.disconnect();
+    };
+  }, []);
+  return { ref, t };
+}
+
 function DesktopEditor() {
+  const { ref: rootRef, t } = useDemoClock();
+  const lookRef = useRef<HTMLSpanElement>(null);
+  const exportRef = useRef<HTMLSpanElement>(null);
+  const [targets, setTargets] = useState<{ look?: [number, number]; exp?: [number, number] }>({});
+
+  // Where the pointer goes: measured, since the panels change with the screen size.
+  useEffect(() => {
+    const measure = () => {
+      const root = rootRef.current?.getBoundingClientRect();
+      const at = (el: HTMLElement | null): [number, number] | undefined => {
+        const r = el?.getBoundingClientRect();
+        if (!root || !r || r.width === 0) return undefined;
+        return [r.left - root.left + r.width / 2, r.top - root.top + r.height / 2];
+      };
+      setTargets({ look: at(lookRef.current), exp: at(exportRef.current) });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [rootRef]);
+
+  const uploading = t < DEMO_UPLOAD;
+  const editing = t >= DEMO_UPLOAD && t < DEMO_EDIT_END;
+  const editP = Math.min(1, Math.max(0, (t - DEMO_UPLOAD) / (DEMO_EDIT_END - DEMO_UPLOAD)));
+  const checksDone = editing
+    ? Math.floor(editP * DEMO_CHECKS.length + 0.001)
+    : uploading
+      ? 0
+      : DEMO_CHECKS.length;
+  const playing = t >= DEMO_EDIT_END && t < DEMO_PLAY_END;
+  const v = playing ? t - DEMO_EDIT_END : t >= DEMO_PLAY_END ? 4.3 : 0; // video time 0–8 s
+  const playP = v / 8;
+  const graded = checksDone >= 5;
+  const warm = t >= DEMO_LOOK_CLICK;
+  const ready = t >= DEMO_EXPORT_CLICK + 0.5;
+  const step = uploading ? 0 : editing ? 1 : playing ? 2 : t < DEMO_EXPORT_CLICK ? 3 : 4;
+
+  const accent = warm ? "#f59e0b" : "#ff5a1f";
+  const filter = !graded
+    ? "saturate(0.45) brightness(0.92) contrast(0.92)"
+    : warm
+      ? "saturate(1.15) sepia(0.28) contrast(1.06)"
+      : "saturate(1.1) contrast(1.05)";
+
+  const line = [...DEMO_LINES].reverse().find((l) => v >= l[0][0]) ?? DEMO_LINES[0];
+  const showCaptions = graded && (playing || t >= DEMO_PLAY_END);
+  const story = v >= 3.04 && v < 6.24;
+  const storyImg = v < 4.64 ? editingDesk : btsStudio;
+  const zoom = v >= 1.5 && v < 2.6;
+  const keyLine = graded && v >= 0.4 && v < 2.8 && playing;
+
+  // The pointer: comes in for the look change and the export, gone otherwise.
+  let cursor: [number, number] | undefined;
+  let clicking = false;
+  if (t >= DEMO_PLAY_END - 0.3 && t < DEMO_EXPORT_CLICK + 0.9) {
+    cursor = t < DEMO_LOOK_CLICK + 0.4 ? targets.look : targets.exp;
+    clicking = Math.abs(t - DEMO_LOOK_CLICK) < 0.18 || Math.abs(t - DEMO_EXPORT_CLICK) < 0.18;
+  }
+
   const wave = [
     4, 9, 14, 8, 16, 22, 12, 18, 26, 14, 9, 20, 28, 16, 10, 6, 14, 22, 18, 12, 8, 16, 24, 12, 7, 13,
     19, 11, 6, 15, 23, 17, 9, 12, 20, 26, 14, 8, 18, 10, 6, 14, 21, 13, 9, 17, 24, 11,
@@ -448,292 +572,564 @@ function DesktopEditor() {
     { src: null, name: "music.mp3" },
   ];
   const ruler = ["00:00", "00:02", "00:04", "00:06", "00:08"];
-  return (
-    <div className="relative rounded-2xl p-px [background:linear-gradient(140deg,color-mix(in_oklab,var(--color-primary)_70%,transparent),rgba(255,255,255,0.06)_35%,rgba(255,255,255,0.04)_70%,color-mix(in_oklab,var(--color-primary-glow)_50%,transparent))] shadow-[0_40px_120px_-30px_color-mix(in_oklab,var(--color-primary)_55%,black)]">
-      <div className="overflow-hidden rounded-[15px] bg-[#0b0b10] text-white">
-        {/* Title bar */}
-        <div className="flex items-center gap-4 border-b border-white/[0.07] px-3 py-2 text-[11px]">
-          <span className="flex items-center gap-2">
-            <LogoMark className="h-6 w-6" />
-            <span className="font-semibold">Editor</span>
-          </span>
-          <span className="hidden gap-3 text-white/55 md:flex">
-            {["File", "Edit", "View", "Help"].map((m) => (
-              <span key={m}>{m}</span>
-            ))}
-          </span>
-          <span className="mx-auto hidden items-center gap-2 text-white/55 sm:flex">
-            Rendering
-            <span className="h-1 w-28 overflow-hidden rounded-full bg-white/10">
-              <span className="block h-full w-[58%] rounded-full bg-primary" />
-            </span>
-            <span className="tabular-nums">58%</span>
-          </span>
-          <span className="ml-auto flex items-center gap-3 text-white/55 sm:ml-0">
-            <Bell className="hidden h-3.5 w-3.5 sm:block" />
-            <Settings className="hidden h-3.5 w-3.5 sm:block" />
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-white/10">
-              <User className="h-3 w-3" />
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground">
-              <Upload className="h-3 w-3" />
-              Export
-            </span>
-          </span>
-        </div>
+  const capBlocks = [12, 16, 10, 14, 9, 13, 11];
+  const fmt = (s: number) => `00:0${Math.min(8, Math.floor(s))}`;
+  const steps = ["Upload", "Auto edit", "Preview", "Pick a look", "Export"];
 
-        <div className="flex">
-          {/* Tool rail */}
-          <div className="hidden flex-col items-center gap-4 border-r border-white/[0.07] px-2.5 py-4 text-white/45 md:flex">
-            <MousePointer2 className="h-4 w-4 text-primary" />
-            {rail.map((Icon, i) => (
-              <Icon key={i} className="h-4 w-4" />
-            ))}
+  return (
+    <div ref={rootRef} className="relative">
+      {/* The steps of the run, lighting up in turn */}
+      <div className="mb-2 flex flex-wrap items-center justify-center gap-1.5 px-2 pt-1">
+        {steps.map((s, i) => (
+          <span
+            key={s}
+            className={
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold transition-all duration-500 " +
+              (i === step
+                ? "bg-foreground text-white shadow-[0_8px_20px_-10px_rgba(19,19,31,0.6)]"
+                : i < step
+                  ? "bg-white/80 text-foreground"
+                  : "bg-white/50 text-muted-foreground")
+            }
+          >
+            <span
+              className={
+                "grid h-4 w-4 place-items-center rounded-full text-[9px] " +
+                (i < step
+                  ? "bg-emerald-500 text-white"
+                  : i === step
+                    ? "bg-brand text-white"
+                    : "bg-surface-2 text-muted-foreground")
+              }
+            >
+              {i < step ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : i + 1}
+            </span>
+            {s}
+          </span>
+        ))}
+      </div>
+
+      <div className="relative rounded-2xl p-px [background:linear-gradient(140deg,color-mix(in_oklab,var(--color-primary)_70%,transparent),rgba(255,255,255,0.06)_35%,rgba(255,255,255,0.04)_70%,color-mix(in_oklab,var(--color-primary-glow)_50%,transparent))] shadow-[0_40px_120px_-30px_color-mix(in_oklab,var(--color-primary)_55%,black)]">
+        <div className="relative overflow-hidden rounded-[15px] bg-[#0b0b10] text-white">
+          {/* Title bar */}
+          <div className="flex items-center gap-4 border-b border-white/[0.07] px-3 py-2 text-[11px]">
+            <span className="flex items-center gap-2">
+              <LogoMark className="h-6 w-6" />
+              <span className="font-semibold">Editor</span>
+            </span>
+            <span className="hidden gap-3 text-white/55 md:flex">
+              {["File", "Edit", "View", "Help"].map((m) => (
+                <span key={m}>{m}</span>
+              ))}
+            </span>
+            <span className="mx-auto hidden min-w-[220px] items-center justify-center gap-2 text-white/55 sm:flex">
+              {uploading ? (
+                <>
+                  Uploading
+                  <span className="h-1 w-28 overflow-hidden rounded-full bg-white/10">
+                    <span
+                      className="block h-full rounded-full bg-white/70"
+                      style={{ width: `${(t / DEMO_UPLOAD) * 100}%` }}
+                    />
+                  </span>
+                </>
+              ) : editing ? (
+                <>
+                  Auto edit
+                  <span className="h-1 w-28 overflow-hidden rounded-full bg-white/10">
+                    <span
+                      className="block h-full rounded-full bg-primary"
+                      style={{ width: `${editP * 100}%` }}
+                    />
+                  </span>
+                  <span className="w-8 tabular-nums">{Math.round(editP * 100)}%</span>
+                </>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-emerald-400">
+                  <span className="grid h-3.5 w-3.5 place-items-center rounded-full bg-emerald-500 text-black">
+                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                  </span>
+                  Edit ready
+                </span>
+              )}
+            </span>
+            <span className="ml-auto flex items-center gap-3 text-white/55 sm:ml-0">
+              <span className="relative hidden sm:block">
+                <Bell className="h-3.5 w-3.5" />
+                {ready && (
+                  <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-primary" />
+                )}
+              </span>
+              <Settings className="hidden h-3.5 w-3.5 sm:block" />
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-white/10">
+                <User className="h-3 w-3" />
+              </span>
+              <span
+                ref={exportRef}
+                className={
+                  "inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground transition-transform duration-150 " +
+                  (clicking && t > DEMO_LOOK_CLICK + 0.5 ? "scale-90" : "")
+                }
+              >
+                <Upload className="h-3 w-3" />
+                Export
+              </span>
+            </span>
           </div>
 
-          {/* Assets */}
-          <div className="hidden w-[210px] shrink-0 border-r border-white/[0.07] p-3 lg:block">
-            <div className="text-[12px] font-semibold">Project assets</div>
-            <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2 py-1.5 text-[10px] text-white/40">
-              <Search className="h-3 w-3" />
-              Search footage &amp; files
-            </div>
-            <div className="mt-3 flex gap-3 border-b border-white/[0.07] text-[10px] text-white/45">
-              {["Footage", "All", "Pictures", "Sound"].map((t) => (
-                <span
-                  key={t}
-                  className={
-                    t === "All" ? "-mb-px border-b border-primary pb-1.5 text-white" : "pb-1.5"
-                  }
-                >
-                  {t}
-                </span>
+          <div className="flex">
+            {/* Tool rail */}
+            <div className="hidden flex-col items-center gap-4 border-r border-white/[0.07] px-2.5 py-4 text-white/45 md:flex">
+              <MousePointer2 className="h-4 w-4 text-primary" />
+              {rail.map((Icon, i) => (
+                <Icon key={i} className="h-4 w-4" />
               ))}
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {assets.map((a) => (
-                <div key={a.name}>
-                  {a.src ? (
+
+            {/* Assets */}
+            <div className="hidden w-[210px] shrink-0 border-r border-white/[0.07] p-3 lg:block">
+              <div className="text-[12px] font-semibold">Project assets</div>
+              <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2 py-1.5 text-[10px] text-white/40">
+                <Search className="h-3 w-3" />
+                Search footage &amp; files
+              </div>
+              <div className="mt-3 flex gap-3 border-b border-white/[0.07] text-[10px] text-white/45">
+                {["Footage", "All", "Pictures", "Sound"].map((tab) => (
+                  <span
+                    key={tab}
+                    className={
+                      tab === "All" ? "-mb-px border-b border-primary pb-1.5 text-white" : "pb-1.5"
+                    }
+                  >
+                    {tab}
+                  </span>
+                ))}
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {assets.map((a, i) => {
+                  // The take arrives first; the story pictures and music once the edit makes them.
+                  const shown = i === 0 ? true : !uploading && checksDone >= (i === 3 ? 4 : 3);
+                  return (
+                    <div
+                      key={a.name}
+                      className={
+                        "transition-all duration-500 " +
+                        (shown ? "opacity-100" : "scale-95 opacity-0")
+                      }
+                    >
+                      <div className="relative">
+                        {a.src ? (
+                          <img
+                            src={a.src}
+                            alt=""
+                            loading="lazy"
+                            className="h-[58px] w-full rounded-lg object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-[58px] w-full items-center justify-center gap-[3px] rounded-lg bg-white/[0.05]">
+                            {[8, 16, 11, 20, 14, 9, 17].map((h, k) => (
+                              <span
+                                key={k}
+                                className="w-[3px] animate-waveform rounded-full bg-primary-glow/80"
+                                style={{ height: h, animationDelay: `${-k * 0.12}s` }}
+                              />
+                            ))}
+                          </span>
+                        )}
+                        {i === 0 && uploading && (
+                          <span className="absolute inset-x-1.5 bottom-1.5 h-1 overflow-hidden rounded-full bg-black/50">
+                            <span
+                              className="block h-full rounded-full bg-white"
+                              style={{ width: `${(t / DEMO_UPLOAD) * 100}%` }}
+                            />
+                          </span>
+                        )}
+                        {i > 0 && (
+                          <span className="absolute left-1 top-1 rounded bg-primary/90 px-1 text-[7px] font-bold uppercase text-white">
+                            AI
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 truncate text-[9px] text-white/50">{a.name}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Preview */}
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex items-center justify-center gap-1 pt-2.5 text-[10px] text-white/55">
+                Projects / <span className="text-white">hook-take-03</span>
+                <ChevronDown className="h-3 w-3" />
+              </div>
+              <div className="flex flex-1 items-center justify-center px-4 py-3">
+                <div className="relative aspect-[9/16] w-[150px] overflow-hidden rounded-xl ring-1 ring-white/10 sm:w-[170px]">
+                  <img
+                    src={creatorPortrait}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover transition-[filter,transform] duration-700"
+                    style={{ filter, transform: zoom ? "scale(1.16)" : "scale(1)" }}
+                  />
+                  {/* AI story scene */}
+                  <div
+                    className={
+                      "absolute inset-0 transition-opacity duration-500 " +
+                      (story && graded ? "opacity-100" : "opacity-0")
+                    }
+                  >
                     <img
-                      src={a.src}
+                      key={storyImg}
+                      src={storyImg}
                       alt=""
-                      loading="lazy"
-                      className="h-[58px] w-full rounded-lg object-cover"
+                      className="absolute inset-0 h-full w-full animate-[kenburns_1.8s_ease-out_both] object-cover"
+                      style={{
+                        filter: graded
+                          ? warm
+                            ? "sepia(0.28) saturate(1.1)"
+                            : undefined
+                          : undefined,
+                      }}
                     />
-                  ) : (
-                    <span className="flex h-[58px] w-full items-center justify-center gap-[3px] rounded-lg bg-white/[0.05]">
-                      {[8, 16, 11, 20, 14, 9, 17].map((h, i) => (
-                        <span
-                          key={i}
-                          className="w-[3px] rounded-full bg-primary-glow/80"
-                          style={{ height: h }}
-                        />
-                      ))}
+                    <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white">
+                      Story scene
+                    </span>
+                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/70" />
+                  <span className="absolute right-2 top-2 rounded bg-primary px-1 py-0.5 text-[8px] font-medium text-primary-foreground">
+                    1080p
+                  </span>
+                  {/* Key-line graphic */}
+                  <div
+                    className={
+                      "absolute left-2 top-8 rounded-lg bg-white px-2 py-1 text-black shadow-lg transition-all duration-500 " +
+                      (keyLine ? "translate-x-0 opacity-100" : "-translate-x-6 opacity-0")
+                    }
+                  >
+                    <div
+                      className="font-display text-[15px] font-extrabold leading-none"
+                      style={{ color: accent }}
+                    >
+                      90%
+                    </div>
+                    <div className="text-[7px] font-semibold uppercase tracking-wider text-black/60">
+                      quit too early
+                    </div>
+                  </div>
+                  {/* Raw until the edit lands */}
+                  {!graded && (
+                    <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-white/70">
+                      {uploading ? "Raw take" : "Editing…"}
                     </span>
                   )}
-                  <div className="mt-1 truncate text-[9px] text-white/50">{a.name}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Preview */}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex items-center justify-center gap-1 pt-2.5 text-[10px] text-white/55">
-              Projects / <span className="text-white">hook-take-03</span>
-              <ChevronDown className="h-3 w-3" />
-            </div>
-            <div className="flex flex-1 items-center justify-center px-4 py-3">
-              <div className="relative aspect-[9/16] w-[150px] overflow-hidden rounded-xl ring-1 ring-white/10 sm:w-[170px]">
-                <img
-                  src={creatorPortrait}
-                  alt=""
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/70" />
-                <span className="absolute right-2 top-2 rounded bg-primary px-1 py-0.5 text-[8px] font-medium text-primary-foreground">
-                  1080p
-                </span>
-                <div className="absolute inset-x-2 bottom-5 text-center font-display text-[13px] font-bold uppercase leading-[1.05] [text-shadow:0_2px_10px_rgba(0,0,0,0.7)]">
-                  You&rsquo;ve been{" "}
-                  <span className="inline-block -rotate-1 rounded bg-primary px-1 text-primary-foreground">
-                    there
-                  </span>{" "}
-                  before
+                  {/* Word-by-word captions */}
+                  {showCaptions && (
+                    <div className="absolute inset-x-2 bottom-5 text-center font-display text-[13px] font-bold uppercase leading-[1.1] [text-shadow:0_2px_10px_rgba(0,0,0,0.7)]">
+                      {line.map(([at, w]) => {
+                        const on = v >= at;
+                        const star = w.startsWith("*");
+                        const word = star ? w.slice(1) : w;
+                        return (
+                          <span
+                            key={at}
+                            className={
+                              "mx-[2px] inline-block transition-all duration-200 " +
+                              (on ? "scale-100 opacity-100" : "scale-75 opacity-0")
+                            }
+                          >
+                            {star ? (
+                              <span
+                                className="inline-block -rotate-1 rounded px-1 text-white"
+                                style={{ background: accent }}
+                              >
+                                {word}
+                              </span>
+                            ) : (
+                              word
+                            )}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
-            {/* Transport */}
-            <div className="flex items-center justify-between border-t border-white/[0.07] px-3 py-2 text-[10px] text-white/55">
-              <span className="tabular-nums">
-                <span className="text-white">00:04</span> / 00:08
-              </span>
-              <span className="flex items-center gap-3">
-                <SkipBack className="h-3 w-3" />
-                <Rewind className="h-3 w-3" />
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-black">
-                  <Play className="h-2.5 w-2.5" fill="currentColor" />
+              {/* Transport */}
+              <div className="flex items-center justify-between border-t border-white/[0.07] px-3 py-2 text-[10px] text-white/55">
+                <span className="tabular-nums">
+                  <span className="text-white">{fmt(v)}</span> / 00:08
                 </span>
-                <FastForward className="h-3 w-3" />
-                <SkipForward className="h-3 w-3" />
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 tabular-nums">100%</span>
-                <Maximize2 className="h-3 w-3" />
-              </span>
-            </div>
-          </div>
-
-          {/* AI edit panel */}
-          <div className="hidden w-[230px] shrink-0 border-l border-white/[0.07] p-3 lg:block">
-            <div className="flex gap-3 border-b border-white/[0.07] text-[10px] text-white/45">
-              {["Captions", "AI edit", "Sound", "Look"].map((t) => (
-                <span
-                  key={t}
-                  className={
-                    t === "AI edit" ? "-mb-px border-b border-primary pb-1.5 text-white" : "pb-1.5"
-                  }
-                >
-                  {t}
-                </span>
-              ))}
-            </div>
-            <div className="mt-3 flex items-center gap-1.5 text-[12px] font-semibold">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              Auto edit
-            </div>
-            <p className="mt-1.5 text-[10px] leading-relaxed text-white/45">
-              Captions, graphics on your words, story scenes and sound, planned from what you say.
-            </p>
-            <div className="mt-3 space-y-2">
-              {["Cut fillers & retakes", "Story scenes", "Studio voice"].map((t) => (
-                <div
-                  key={t}
-                  className="flex items-center justify-between text-[10px] text-white/75"
-                >
-                  {t}
-                  <span className="flex h-3.5 w-6 items-center justify-end rounded-full bg-primary p-[2px]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-white" />
+                <span className="flex items-center gap-3">
+                  <SkipBack className="h-3 w-3" />
+                  <Rewind className="h-3 w-3" />
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-black">
+                    {playing ? (
+                      <Pause className="h-2.5 w-2.5" fill="currentColor" />
+                    ) : (
+                      <Play className="h-2.5 w-2.5" fill="currentColor" />
+                    )}
                   </span>
-                </div>
-              ))}
+                  <FastForward className="h-3 w-3" />
+                  <SkipForward className="h-3 w-3" />
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="rounded bg-white/[0.06] px-1.5 py-0.5 tabular-nums">100%</span>
+                  <Maximize2 className="h-3 w-3" />
+                </span>
+              </div>
             </div>
-            <div className="mt-4 text-[10px] text-white/45">Look</div>
-            <div className="mt-1.5 flex gap-1.5">
-              {["#ff5a1f", "#e5e7eb", "#f59e0b", "#22d3ee", "#f5e6c8"].map((c, i) => (
-                <span
-                  key={c}
-                  className={
-                    "h-4 w-4 rounded-full border " +
-                    (i === 0 ? "border-white ring-2 ring-primary/50" : "border-white/20")
-                  }
-                  style={{ background: c }}
-                />
-              ))}
-            </div>
-            <div className="mt-4 rounded-lg border border-dashed border-white/15 px-2 py-3 text-center text-[9px] uppercase tracking-widest text-white/40">
-              <Plus className="mx-auto mb-1 h-3.5 w-3.5" />
-              Drop a picture
-            </div>
-          </div>
-        </div>
 
-        {/* Timeline */}
-        <div className="border-t border-white/[0.07]">
-          <div className="flex items-center gap-3 px-3 py-1.5 text-[10px] text-white/45">
-            <span className="flex items-center gap-1.5">
-              Speed <span className="rounded bg-primary/20 px-1 text-primary">1.0x</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <ZoomOut className="h-3 w-3" />
-              <span className="relative h-0.5 w-16 rounded-full bg-white/15">
-                <span className="absolute -top-[3px] left-1/2 h-2 w-2 rounded-full bg-primary" />
-              </span>
-              <ZoomIn className="h-3 w-3" />
-            </span>
-            <span className="ml-auto flex gap-2.5">
-              <Undo2 className="h-3 w-3" />
-              <Redo2 className="h-3 w-3" />
-            </span>
-          </div>
-          <div className="flex">
-            <div className="hidden w-[110px] shrink-0 space-y-1.5 border-r border-white/[0.07] px-3 pb-3 pt-6 text-[10px] text-white/55 sm:block">
-              {[
-                [Layers, "Graphics"],
-                [Captions, "Captions"],
-                [Volume2, "Voice"],
-                [Film, "Footage"],
-              ].map(([Icon, l]) => {
-                const I = Icon as typeof Film;
-                return (
-                  <div key={l as string} className="flex h-6 items-center gap-1.5">
-                    <I className="h-3 w-3" />
-                    {l as string}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="relative min-w-0 flex-1 space-y-1.5 px-3 pb-3">
-              <div className="flex h-5 items-end justify-between text-[9px] tabular-nums text-white/35">
-                {ruler.map((r) => (
-                  <span key={r}>{r}</span>
-                ))}
-              </div>
-              <div className="pointer-events-none absolute bottom-2 top-1 left-[52%] z-10 w-px bg-primary-glow shadow-[0_0_8px_var(--color-primary-glow)]">
-                <span className="absolute -left-1 -top-0.5 h-2 w-2 rotate-45 bg-primary-glow" />
-              </div>
-              <Track>
-                <span className="w-[30%] truncate rounded-md bg-primary/75 px-2 text-[9px] leading-5">
-                  Key line
-                </span>
-                <span className="ml-[8%] w-[40%] truncate rounded-md bg-primary-glow/60 px-2 text-[9px] leading-5">
-                  Story · 2 scenes
-                </span>
-              </Track>
-              <Track>
-                {[12, 16, 10, 14, 9, 13, 11].map((w, i) => (
+            {/* AI edit panel */}
+            <div className="hidden w-[230px] shrink-0 border-l border-white/[0.07] p-3 lg:block">
+              <div className="flex gap-3 border-b border-white/[0.07] text-[10px] text-white/45">
+                {["Captions", "AI edit", "Sound", "Look"].map((tab) => (
                   <span
-                    key={i}
-                    className="mr-[2%] truncate rounded bg-white/[0.12] px-1.5 text-[8px] leading-4 text-white/60"
-                    style={{ width: `${w}%` }}
+                    key={tab}
+                    className={
+                      tab === "AI edit"
+                        ? "-mb-px border-b border-primary pb-1.5 text-white"
+                        : "pb-1.5"
+                    }
                   >
-                    T
+                    {tab}
                   </span>
                 ))}
-              </Track>
-              <Track>
-                <span className="flex h-4 w-full items-center gap-[2px]">
-                  {wave.map((h, i) => (
+              </div>
+              <div className="mt-3 flex items-center gap-1.5 text-[12px] font-semibold">
+                <Sparkles
+                  className={"h-3.5 w-3.5 text-primary " + (editing ? "animate-pulse" : "")}
+                />
+                Auto edit
+              </div>
+              {/* The run, ticking off */}
+              <ul className="mt-2.5 space-y-1.5">
+                {DEMO_CHECKS.map((c, i) => {
+                  const done = i < checksDone;
+                  const now = editing && i === checksDone;
+                  return (
+                    <li
+                      key={c}
+                      className={
+                        "flex items-center gap-2 text-[10px] transition-colors " +
+                        (done ? "text-white/85" : now ? "text-white" : "text-white/30")
+                      }
+                    >
+                      <span
+                        className={
+                          "grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full " +
+                          (done
+                            ? "bg-emerald-500 text-black"
+                            : now
+                              ? "border border-primary"
+                              : "border border-white/20")
+                        }
+                      >
+                        {done ? (
+                          <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                        ) : now ? (
+                          <span className="h-1.5 w-1.5 animate-ping rounded-full bg-primary" />
+                        ) : null}
+                      </span>
+                      {c}
+                      {now && <span className="ml-auto text-white/40">…</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="mt-3 space-y-2 border-t border-white/[0.07] pt-3">
+                {["Cut fillers & retakes", "Story scenes", "Studio voice"].map((label) => (
+                  <div
+                    key={label}
+                    className="flex items-center justify-between text-[10px] text-white/75"
+                  >
+                    {label}
+                    <span className="flex h-3.5 w-6 items-center justify-end rounded-full bg-primary p-[2px]">
+                      <span className="h-2.5 w-2.5 rounded-full bg-white" />
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 text-[10px] text-white/45">Look</div>
+              <div className="mt-1.5 flex gap-1.5">
+                {["#ff5a1f", "#e5e7eb", "#f59e0b", "#22d3ee", "#f5e6c8"].map((c, i) => {
+                  const selected = warm ? i === 2 : i === 0;
+                  return (
+                    <span
+                      key={c}
+                      ref={i === 2 ? lookRef : undefined}
+                      className={
+                        "h-4 w-4 rounded-full border transition-all duration-200 " +
+                        (selected ? "border-white ring-2 ring-primary/50" : "border-white/20") +
+                        (i === 2 && clicking && t < DEMO_LOOK_CLICK + 0.5 ? " scale-75" : "")
+                      }
+                      style={{ background: c }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Timeline */}
+          <div className="border-t border-white/[0.07]">
+            <div className="flex items-center gap-3 px-3 py-1.5 text-[10px] text-white/45">
+              <span className="flex items-center gap-1.5">
+                Speed <span className="rounded bg-primary/20 px-1 text-primary">1.0x</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <ZoomOut className="h-3 w-3" />
+                <span className="relative h-0.5 w-16 rounded-full bg-white/15">
+                  <span className="absolute -top-[3px] left-1/2 h-2 w-2 rounded-full bg-primary" />
+                </span>
+                <ZoomIn className="h-3 w-3" />
+              </span>
+              <span className="ml-auto flex gap-2.5">
+                <Undo2 className="h-3 w-3" />
+                <Redo2 className="h-3 w-3" />
+              </span>
+            </div>
+            <div className="flex">
+              <div className="hidden w-[110px] shrink-0 space-y-1.5 border-r border-white/[0.07] px-3 pb-3 pt-6 text-[10px] text-white/55 sm:block">
+                {[
+                  [Layers, "Graphics"],
+                  [Captions, "Captions"],
+                  [Volume2, "Voice"],
+                  [Film, "Footage"],
+                ].map(([Icon, l]) => {
+                  const I = Icon as typeof Film;
+                  return (
+                    <div key={l as string} className="flex h-6 items-center gap-1.5">
+                      <I className="h-3 w-3" />
+                      {l as string}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="relative min-w-0 flex-1 space-y-1.5 px-3 pb-3">
+                <div className="flex h-5 items-end justify-between text-[9px] tabular-nums text-white/35">
+                  {ruler.map((r) => (
+                    <span key={r}>{r}</span>
+                  ))}
+                </div>
+                <div
+                  className="pointer-events-none absolute bottom-2 top-1 z-10 w-px bg-primary-glow shadow-[0_0_8px_var(--color-primary-glow)]"
+                  style={{ left: `calc(12px + (100% - 24px) * ${playP})` }}
+                >
+                  <span className="absolute -left-1 -top-0.5 h-2 w-2 rotate-45 bg-primary-glow" />
+                </div>
+                <Track>
+                  <span
+                    className="truncate rounded-md bg-primary/75 px-2 text-[9px] leading-5 transition-all duration-700"
+                    style={{
+                      width: checksDone >= 2 ? "30%" : "0%",
+                      opacity: checksDone >= 2 ? 1 : 0,
+                    }}
+                  >
+                    Key line
+                  </span>
+                  <span
+                    className="ml-[8%] truncate rounded-md bg-primary-glow/60 px-2 text-[9px] leading-5 transition-all duration-700"
+                    style={{
+                      width: checksDone >= 3 ? "40%" : "0%",
+                      opacity: checksDone >= 3 ? 1 : 0,
+                    }}
+                  >
+                    Story · 2 scenes
+                  </span>
+                </Track>
+                <Track>
+                  {capBlocks.map((w, i) => (
                     <span
                       key={i}
-                      className="w-full rounded-full bg-primary-glow/70"
-                      style={{ height: `${h / 2}px` }}
+                      className="mr-[2%] truncate rounded bg-white/[0.12] px-1.5 text-[8px] leading-4 text-white/60 transition-opacity duration-300"
+                      style={{
+                        width: `${w}%`,
+                        opacity: checksDone >= 1 || (editing && editP * 5 * 7 > i) ? 1 : 0,
+                      }}
+                    >
+                      T
+                    </span>
+                  ))}
+                </Track>
+                <Track>
+                  <span className="flex h-4 w-full items-center gap-[2px]">
+                    {wave.map((h, i) => (
+                      <span
+                        key={i}
+                        className={
+                          "w-full rounded-full transition-colors duration-700 " +
+                          (checksDone >= 4 ? "bg-primary-glow/70" : "bg-white/20")
+                        }
+                        style={{ height: `${h / 2}px` }}
+                      />
+                    ))}
+                  </span>
+                </Track>
+                <Track>
+                  {[
+                    creatorPortrait,
+                    phoneShort,
+                    creatorPortrait,
+                    phoneShort,
+                    creatorPortrait,
+                    phoneShort,
+                  ].map((src, i) => (
+                    <img
+                      key={i}
+                      src={src}
+                      alt=""
+                      loading="lazy"
+                      className="mr-[1%] h-5 w-[15.6%] rounded object-cover transition-[filter] duration-700"
+                      style={{ filter: graded ? undefined : "grayscale(0.7)" }}
                     />
                   ))}
-                </span>
-              </Track>
-              <Track>
-                {[
-                  creatorPortrait,
-                  phoneShort,
-                  creatorPortrait,
-                  phoneShort,
-                  creatorPortrait,
-                  phoneShort,
-                ].map((src, i) => (
-                  <img
-                    key={i}
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    className="mr-[1%] h-5 w-[15.6%] rounded object-cover"
-                  />
-                ))}
-              </Track>
+                </Track>
+              </div>
             </div>
+          </div>
+
+          {/* Ready */}
+          <div
+            className={
+              "absolute right-3 top-11 z-20 flex items-center gap-2.5 rounded-xl bg-white px-3 py-2 text-black shadow-2xl transition-all duration-500 " +
+              (ready ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0")
+            }
+          >
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-500 text-white">
+              <Check className="h-4 w-4" strokeWidth={3} />
+            </span>
+            <span>
+              <span className="block text-[11px] font-semibold">Your video is ready</span>
+              <span className="block text-[10px] text-black/55">hook-take-03.mp4 · 1080p</span>
+            </span>
+            <span className="ml-1 rounded-lg bg-foreground px-2 py-1 text-[10px] font-semibold text-white">
+              Download
+            </span>
           </div>
         </div>
       </div>
+
+      {/* The pointer */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-0 top-0 z-30 hidden transition-[transform,opacity] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] lg:block"
+        style={{
+          transform: cursor
+            ? `translate(${cursor[0] - 3}px, ${cursor[1] - 2}px)`
+            : "translate(70%, 60%)",
+          opacity: cursor ? 1 : 0,
+        }}
+      >
+        <MousePointer2
+          className={
+            "h-5 w-5 fill-white text-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] transition-transform duration-150 " +
+            (clicking ? "scale-75" : "")
+          }
+        />
+        {clicking && (
+          <span className="absolute -left-2 -top-2 h-6 w-6 animate-ping rounded-full bg-white/70" />
+        )}
+      </span>
     </div>
   );
 }
@@ -742,48 +1138,6 @@ function Track({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-6 items-center overflow-hidden rounded-md bg-white/[0.04] px-1">
       {children}
-    </div>
-  );
-}
-
-/* ============================================================
-   The auto edit's steps, ticking off (a floating card in the hero)
-   ============================================================ */
-const AUTO_STEPS = [
-  "Transcribing what you say",
-  "Planning the graphics",
-  "Making the story scenes",
-  "Mastering the sound",
-  "Rendering your video",
-];
-
-function MakingProgress() {
-  // The steps light up one by one, the video is ready, then it starts over.
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => (s + 1) % (AUTO_STEPS.length + 3)), 1100);
-    return () => clearInterval(id);
-  }, []);
-  const done = step >= AUTO_STEPS.length;
-  return (
-    <div className="w-[210px]">
-      <div className="flex items-center justify-between text-[11px]">
-        <span className="font-semibold text-foreground">
-          {done ? "Your video is ready" : "Making your video"}
-        </span>
-        <span className="text-foreground/70">
-          {Math.min(100, Math.round((step / AUTO_STEPS.length) * 100))}%
-        </span>
-      </div>
-      <div className="mt-1 truncate text-[10px] text-muted-foreground">
-        {done ? "Download, or change anything" : AUTO_STEPS[step]}
-      </div>
-      <div className="mt-2 h-1 overflow-hidden rounded-full bg-hairline">
-        <div
-          className="h-full rounded-full bg-primary transition-all duration-700"
-          style={{ width: `${Math.min(100, (step / AUTO_STEPS.length) * 100)}%` }}
-        />
-      </div>
     </div>
   );
 }
@@ -879,6 +1233,11 @@ function Workflow() {
             </Reveal>
           ))}
         </div>
+
+        {/* A clip travelling through the auto edit */}
+        <Reveal delay={150} className="mt-8">
+          <EditPipeline image={creatorPortrait} />
+        </Reveal>
 
         {/* What the AI picks out of a script */}
         <Reveal delay={200} className="mt-8">
@@ -1871,6 +2230,122 @@ function SectionHeader({
 }
 
 /* ============================================================
+   Inside every edit: one short, pulled apart into its layers in 3D
+   ============================================================ */
+function InsideTheEdit() {
+  return (
+    <section className="relative overflow-hidden bg-white">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-40 top-20 h-[480px] w-[480px] animate-blob-b rounded-full bg-[#8b6bff] opacity-[0.12] blur-[110px]"
+      />
+      <div className="relative mx-auto max-w-7xl px-5 py-24 md:py-32">
+        <SectionHeader
+          center
+          eyebrow="Inside every edit"
+          tone="purple"
+          title={
+            <>
+              Six layers. <span className="text-brand">Made for you in minutes.</span>
+            </>
+          }
+          subtitle="Every short Stuccord makes is built like a pro edit: your take, a colour grade, AI story scenes, motion graphics on your words, captions and sound, stacked and timed to what you say."
+        />
+        <div className="mt-14">
+          <ExplodedEdit image={creatorPortraitGraded} storyImage={btsStudio} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   Every look: a turning ring of finished shorts
+   ============================================================ */
+const RING: RingShort[] = [
+  {
+    look: "monument",
+    image: realExportPoster,
+    video: realExportVideo,
+    line: "This isn't laziness",
+    label: "Monument",
+  },
+  {
+    look: "glass",
+    image: creatorPortraitGraded,
+    line: "Most people quit before it works",
+    emphasis: "works",
+    label: "Motion Explainer",
+  },
+  {
+    look: "impact",
+    image: creator2,
+    line: "Stop scrolling",
+    emphasis: "scrolling",
+    label: "Impact",
+  },
+  {
+    look: "film",
+    image: btsStudio,
+    line: "That night changed everything",
+    emphasis: "everything",
+    label: "Cinematic",
+  },
+  { look: "saas", image: editingDesk, line: "Ship faster", emphasis: "faster", label: "SaaS" },
+  {
+    look: "talk",
+    image: studioMics,
+    line: "Three habits that stuck",
+    emphasis: "habits",
+    label: "Studio Talk",
+  },
+  {
+    look: "notebook",
+    image: deskOverhead,
+    line: "Write it down first",
+    emphasis: "first",
+    label: "Notebook",
+  },
+  {
+    look: "noir",
+    image: creator3,
+    line: "Nobody saw it coming",
+    emphasis: "coming",
+    label: "Noir",
+  },
+  {
+    look: "hud",
+    image: phoneShort,
+    line: "Data says otherwise",
+    emphasis: "otherwise",
+    label: "Spec HUD",
+  },
+];
+
+function LooksRing() {
+  return (
+    <section className="relative overflow-hidden bg-surface">
+      <div className="mx-auto max-w-7xl px-5 pt-24 md:pt-32">
+        <SectionHeader
+          center
+          eyebrow="Every look"
+          tone="pink"
+          title={
+            <>
+              One take. <span className="text-brand">Fifteen ways to post it.</span>
+            </>
+          }
+          subtitle="Pick a look, or let the template pick it. Each one has its own captions, graphics, colour and pace."
+        />
+      </div>
+      <div className="pb-16 pt-4 md:pb-24">
+        <ShortsRing shorts={RING} />
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
    Page
    ============================================================ */
 function Landing() {
@@ -1881,9 +2356,11 @@ function Landing() {
         <Hero />
         <FeedStrip />
         <Stats />
+        <InsideTheEdit />
         <Workflow />
         <Features />
         <StudioSound />
+        <LooksRing />
         <Compare />
         <Pricing />
         <FAQ />

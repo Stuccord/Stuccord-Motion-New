@@ -337,17 +337,6 @@ export function AppShell({
       <div className="lg:pl-60">
         <header className="sticky top-0 z-20 border-b border-hairline bg-background/80 backdrop-blur-xl">
           <div className="relative flex h-16 items-center gap-3 px-4 sm:px-6">
-            {/* Phones and tablets: the page's name in the middle of the bar (Higgsfield's way). */}
-            {(title ?? barTitle) && (
-              <div
-                className="lg:hidden pointer-events-none absolute inset-x-0 top-0 flex h-16 items-center justify-center"
-                aria-hidden
-              >
-                <span className="max-w-[48%] truncate text-[16px] font-medium leading-5 text-foreground">
-                  {title ?? barTitle}
-                </span>
-              </div>
-            )}
             {/* Phones and tablets: the menu opens from here, top-left (where Higgsfield has it). */}
             <button
               type="button"
@@ -363,7 +352,15 @@ export function AppShell({
               <GlobalSearch />
             </div>
 
-            <div className="flex-1 max-lg:order-1" />
+            {/* Phones and tablets: the page's name in the bar, in the space between the menu
+                and the buttons, so a long name is cut short instead of running under the bell. */}
+            <div className="flex min-w-0 flex-1 justify-center max-lg:order-1">
+              {(title ?? barTitle) && (
+                <span className="lg:hidden min-w-0 truncate text-[16px] font-medium leading-5 text-foreground">
+                  {title ?? barTitle}
+                </span>
+              )}
+            </div>
 
             <div className="relative z-10 flex items-center gap-2 max-lg:order-3">
               <NotificationsBell />

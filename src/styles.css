@@ -534,3 +534,134 @@
 @utility font-heading {
   font-family: "Geist", var(--font-sans);
 }
+
+/* ══════════════════════════════════════════════════════════════
+   Landing motion (src/components/landing-motion.tsx)
+   ══════════════════════════════════════════════════════════════ */
+/* Exploded edit: the short faces you, tips back into an isometric view,
+   its layers fly apart, then snap back into the finished frame. 12 s loop. */
+.ex-scene {
+  transform-style: preserve-3d;
+  animation: ex-scene 12s var(--ease-cinema) infinite;
+}
+@keyframes ex-scene {
+  0%, 12%   { transform: translateY(0) rotateX(0deg) rotateZ(0deg); }
+  28%       { transform: translateY(110px) rotateX(56deg) rotateZ(-38deg); }
+  68%       { transform: translateY(110px) rotateX(54deg) rotateZ(-26deg); }
+  84%, 100% { transform: translateY(0) rotateX(0deg) rotateZ(0deg); }
+}
+.ex-layer {
+  transform-style: preserve-3d;
+  animation: ex-layer 12s var(--ease-cinema) infinite;
+}
+@keyframes ex-layer {
+  0%, 16%   { transform: translateZ(0); }
+  34%, 66%  { transform: translateZ(var(--z)); }
+  82%, 100% { transform: translateZ(0); }
+}
+.ex-tag, .ex-sheet { animation: ex-apart 12s ease-in-out infinite; }
+.ex-sheet { box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 45%, transparent), 0 20px 40px -24px var(--c); }
+@keyframes ex-apart {
+  0%, 26%   { opacity: 0; }
+  36%, 64%  { opacity: 1; }
+  74%, 100% { opacity: 0; }
+}
+.ex-done { animation: ex-done 12s ease-in-out infinite; }
+@keyframes ex-done {
+  0%, 8%    { opacity: 1; transform: translateY(0); }
+  14%, 84%  { opacity: 0; transform: translateY(-10px); }
+  90%, 100% { opacity: 1; transform: translateY(0); }
+}
+.ex-row { animation: ex-row 12s ease-in-out infinite; }
+@keyframes ex-row {
+  0%, 24%   { transform: none; border-color: var(--color-hairline); box-shadow: 0 1px 2px rgb(19 19 31 / 0.04); }
+  30%, 58%  { transform: translateX(6px); border-color: var(--c); box-shadow: 0 14px 30px -18px var(--c); }
+  68%, 100% { transform: none; border-color: var(--color-hairline); box-shadow: 0 1px 2px rgb(19 19 31 / 0.04); }
+}
+.ex-word { animation: ex-word 3s var(--ease-cinema) infinite both; }
+@keyframes ex-word {
+  0%        { opacity: 0; transform: translateY(8px) scale(0.8); }
+  10%, 82%  { opacity: 1; transform: none; }
+  100%      { opacity: 0; transform: none; }
+}
+.ex-bar { transform-origin: bottom; animation: ex-bar 2.4s var(--ease-cinema) infinite both; }
+@keyframes ex-bar {
+  0%        { transform: scaleY(0.1); }
+  30%, 85%  { transform: scaleY(1); }
+  100%      { transform: scaleY(0.1); }
+}
+.ex-draw { stroke-dasharray: 130; animation: ex-draw 3s var(--ease-cinema) infinite; }
+@keyframes ex-draw {
+  0%        { stroke-dashoffset: 130; }
+  45%, 85%  { stroke-dashoffset: 0; }
+  100%      { stroke-dashoffset: 130; }
+}
+
+/* A slowly turning ring of finished shorts. */
+.ring-spin { animation: ring-spin 48s linear infinite; }
+@keyframes ring-spin {
+  from { transform: rotateY(0deg); }
+  to   { transform: rotateY(-360deg); }
+}
+
+/* The pipeline: a clip crosses the line in the first 80% of the run,
+   gaining its grade and captions; each step lights as it arrives. */
+.pipe-fill { width: 0; animation: pipe-fill linear infinite; }
+@keyframes pipe-fill {
+  0%        { width: 0; opacity: 1; }
+  80%, 92%  { width: 100%; opacity: 1; }
+  100%      { width: 100%; opacity: 0; }
+}
+.pipe-clip { left: 0; animation: pipe-travel linear infinite; }
+@keyframes pipe-travel {
+  0%        { left: 0; opacity: 0; }
+  4%        { opacity: 1; }
+  80%, 92%  { left: 100%; opacity: 1; }
+  100%      { left: 100%; opacity: 0; }
+}
+.pipe-clip-img { animation: pipe-grade linear infinite; }
+@keyframes pipe-grade {
+  0%, 10%   { filter: saturate(0.25) brightness(0.9); }
+  75%, 100% { filter: saturate(1.25) contrast(1.06); }
+}
+.pipe-clip-cap { animation: pipe-cap linear infinite; }
+@keyframes pipe-cap {
+  0%, 52%   { opacity: 0; transform: scale(0.6); }
+  56%, 100% { opacity: 1; transform: none; }
+}
+.pipe-node { animation: pipe-node ease-out infinite; }
+@keyframes pipe-node {
+  0%        { transform: scale(1); background: #fff; color: var(--color-muted-foreground); box-shadow: none; }
+  3%        { transform: scale(1.2); background: #ff5a1f; color: #fff; box-shadow: 0 12px 28px -8px rgb(255 90 31 / 0.7); }
+  8%, 26%   { transform: scale(1); background: #ff5a1f; color: #fff; box-shadow: 0 10px 24px -12px rgb(255 90 31 / 0.6); }
+  36%, 100% { transform: scale(1); background: #fff; color: var(--color-muted-foreground); box-shadow: none; }
+}
+.pipe.is-paused * { animation-play-state: paused; }
+
+/* Hero: the headline's cycling word, the scrubbing playhead, 3D floaters. */
+.word-in { animation: word-in 0.7s var(--ease-cinema) both; }
+@keyframes word-in {
+  from { opacity: 0; transform: translateY(40%) rotateX(-50deg); filter: blur(8px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+.scrub { width: 0; animation: scrub 2.6s linear both; }
+@keyframes scrub { from { width: 0; } to { width: 100%; } }
+.cube-spin { animation: cube-spin 14s linear infinite; }
+.cube-spin-slow { animation: cube-spin 22s linear infinite reverse; }
+@keyframes cube-spin {
+  from { transform: rotateX(-22deg) rotateY(0deg) rotateZ(8deg); }
+  to   { transform: rotateX(-22deg) rotateY(360deg) rotateZ(8deg); }
+}
+.sway { animation: sway 9s ease-in-out infinite; }
+@keyframes sway {
+  0%, 100% { transform: translateY(0) rotateY(-16deg) rotateX(8deg); }
+  50%      { transform: translateY(-14px) rotateY(14deg) rotateX(-6deg); }
+}
+.float-3d { animation: float-y 6s ease-in-out infinite; }
+.playhead { left: 0; animation: playhead 4s linear infinite; }
+@keyframes playhead { from { left: 0; } to { left: 100%; } }
+/* A slow push-in on a story scene in the hero demo. */
+@keyframes kenburns {
+  from { transform: scale(1.18) translate(2%, 2%); opacity: 0.4; }
+  to   { transform: scale(1.04) translate(0, 0); opacity: 1; }
+}
