@@ -356,7 +356,7 @@ function NewProject() {
           )}
 
           {template && (
-            <div className="mt-5 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3">
+            <div className="mt-5 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/[0.05] px-4 py-3">
               <Sparkles className="h-4 w-4 shrink-0 text-foreground/70" />
               <div className="min-w-0 flex-1 text-sm">
                 <span className="font-semibold">{template.title}</span>
@@ -379,8 +379,8 @@ function NewProject() {
             className={cn(
               "relative mt-7 cursor-pointer overflow-hidden rounded-3xl border transition-colors",
               dragOver
-                ? "border-primary bg-white/[0.06]"
-                : "border-border bg-card hover:border-white/10",
+                ? "border-primary bg-primary/[0.06]"
+                : "border-border bg-card hover:border-primary/30",
             )}
             onClick={() => inputRef.current?.click()}
             onDragOver={(e) => {
@@ -394,9 +394,9 @@ function NewProject() {
               addFiles(e.dataTransfer.files);
             }}
           >
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.05),transparent_65%)]" />
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(19,19,31,0.18),transparent_65%)]" />
             <div className="relative flex flex-col items-center px-6 py-12 text-center sm:py-16">
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_12px_40px_-10px_rgba(255,255,255,0.05)]">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_12px_40px_-10px_rgba(19,19,31,0.18)]">
                 <UploadCloud className="h-6 w-6" />
               </span>
               <p className="mt-5 font-display text-xl font-bold tracking-tight">
@@ -443,7 +443,7 @@ function NewProject() {
                         <div className="truncate text-sm font-medium">{f.file.name}</div>
                         <div className="text-xs text-muted-foreground">
                           Clip {i + 1} · {(f.file.size / 1024 / 1024).toFixed(1)} MB
-                          {f.error && <span className="ml-1 text-red-400">· {f.error}</span>}
+                          {f.error && <span className="ml-1 text-red-600">· {f.error}</span>}
                         </div>
                         {submit.isPending && !f.error && (
                           <div className="mt-1.5" data-upload-progress>
@@ -451,7 +451,7 @@ function NewProject() {
                               <span>{f.uploaded ? "Uploaded" : "Uploading…"}</span>
                               <span className="tabular-nums">{f.progress}%</span>
                             </div>
-                            <div className="mt-0.5 h-1 rounded-full bg-white/10 overflow-hidden">
+                            <div className="mt-0.5 h-1 rounded-full bg-surface-2 overflow-hidden">
                               <div
                                 className="h-full bg-primary transition-all duration-300"
                                 style={{ width: `${Math.max(2, f.progress)}%` }}
@@ -463,7 +463,7 @@ function NewProject() {
                       <button
                         onClick={() => removeFile(f.id)}
                         aria-label={`Remove ${f.file.name}`}
-                        className="rounded-md p-1 hover:bg-white/5"
+                        className="rounded-md p-1 hover:bg-surface-2"
                       >
                         <X className="h-4 w-4 text-muted-foreground" />
                       </button>
@@ -507,8 +507,8 @@ function NewProject() {
                 className={cn(
                   "flex flex-col items-center gap-3 rounded-2xl border p-4 transition-colors",
                   ratio === s.id
-                    ? "border-primary bg-white/[0.06]"
-                    : "border-border bg-card hover:border-white/10",
+                    ? "border-primary bg-primary/[0.06]"
+                    : "border-border bg-card hover:border-primary/30",
                 )}
               >
                 <span className="flex h-14 items-center">
@@ -541,10 +541,10 @@ function NewProject() {
                     "overflow-hidden rounded-2xl border text-left transition-colors",
                     preset === s.id
                       ? "border-primary ring-2 ring-primary/40"
-                      : "border-border hover:border-white/10",
+                      : "border-border hover:border-primary/30",
                   )}
                 >
-                  <div className="flex h-36 items-center justify-center bg-black/40 p-2">
+                  <div className="flex h-36 items-center justify-center bg-surface-2 p-2">
                     <LookPreview
                       look={lookOfPreset(s.id)}
                       ratio="9:16"
@@ -602,7 +602,7 @@ function NewProject() {
         <aside className="hidden lg:block">
           <div className="sticky top-6 rounded-3xl border border-border bg-card p-5">
             <div className="caps-label text-[10px] text-muted-foreground">Your video</div>
-            <div className="mt-4 flex h-[300px] items-center justify-center rounded-2xl bg-black/50 p-3">
+            <div className="mt-4 flex h-[300px] items-center justify-center rounded-2xl bg-surface-2 p-3">
               <LookPreview
                 look={look}
                 ratio={ratio}

@@ -78,7 +78,7 @@ function PasswordForm() {
   }
   return (
     <form onSubmit={save} className="space-y-3 max-w-sm">
-      {error && <div className="text-xs text-red-300 bg-red-500/10 rounded-md p-2">{error}</div>}
+      {error && <div className="text-xs text-red-700 bg-red-500/10 rounded-md p-2">{error}</div>}
       <div className="space-y-1">
         <Label htmlFor="pw-current" className="text-xs">
           Current password
@@ -207,11 +207,11 @@ function TwoFactor() {
   return (
     <div className="space-y-3">
       {error && (
-        <div className="text-xs text-red-300 bg-red-500/10 rounded-md p-2 max-w-sm">{error}</div>
+        <div className="text-xs text-red-700 bg-red-500/10 rounded-md p-2 max-w-sm">{error}</div>
       )}
       {state === "on" && (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-sm text-emerald-300">
+          <span className="inline-flex items-center gap-1.5 text-sm text-emerald-700">
             <ShieldCheck className="w-4 h-4" /> On: sign-in asks for a code from your app
           </span>
           <AlertDialog>
@@ -328,7 +328,7 @@ function DeleteAccount() {
           <Button
             variant="outline"
             size="sm"
-            className="text-red-300 border-red-500/30 hover:bg-red-500/10"
+            className="text-red-700 border-red-500/30 hover:bg-red-500/10"
             disabled={!matches || busy}
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Delete my account"}

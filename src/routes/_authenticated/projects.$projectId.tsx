@@ -319,6 +319,13 @@ function EditorRoute() {
 
 function EditorPage() {
   const { projectId } = Route.useParams();
+  // The editor stays "Studio Dark" (the rest of the app is light): .dark on
+  // <html> so its pop-ups and menus, drawn outside this page, are dark too.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("dark");
+    return () => root.classList.remove("dark");
+  }, []);
   const search = Route.useSearch();
   const navigate = useNavigate();
   const qc = useQueryClient();

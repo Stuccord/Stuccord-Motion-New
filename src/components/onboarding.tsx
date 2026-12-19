@@ -160,7 +160,7 @@ function Onboarding({ userId, onClose }: { userId: string; onClose: () => void }
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-[#13131f]/40 backdrop-blur-sm" />
 
       <div className="relative w-full max-w-2xl bg-card rounded-2xl shadow-2xl border border-border overflow-hidden">
         {/* Header */}
@@ -332,7 +332,7 @@ function StepNiche({ niche, onNiche }: { niche: string; onNiche: (v: string) => 
                 "text-left px-4 py-3.5 rounded-xl border transition-all",
                 active
                   ? "border-foreground bg-foreground text-background shadow-sm"
-                  : "border-border hover:border-white/25 bg-card",
+                  : "border-border hover:border-primary/30 bg-card",
               )}
             >
               <div className="flex items-center justify-between gap-2">
@@ -400,14 +400,14 @@ function StepFormat({
                 "relative flex flex-col items-center gap-3 rounded-xl border p-5 transition-all",
                 active
                   ? "border-foreground bg-surface shadow-sm"
-                  : "border-border hover:border-white/25 bg-card",
+                  : "border-border hover:border-primary/30 bg-card",
               )}
             >
               <div
                 className={cn(
                   "rounded-md bg-gradient-to-br grid place-items-center",
                   o.box,
-                  active ? "from-violet-500 to-violet-700" : "from-white/10 to-white/5",
+                  active ? "from-violet-500 to-violet-700" : "from-surface to-surface-2",
                 )}
               >
                 <o.icon
@@ -469,7 +469,7 @@ function StepStyle({
                 "text-left rounded-xl border p-3.5 transition-all",
                 active
                   ? "border-foreground bg-foreground text-background"
-                  : "border-border hover:border-white/25 bg-card",
+                  : "border-border hover:border-primary/30 bg-card",
               )}
             >
               <div className="flex items-center justify-between">
@@ -504,7 +504,7 @@ function StepStyle({
                   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-all",
                   active
                     ? "border-violet-500 bg-violet-500/10 text-violet-300"
-                    : "border-border bg-card text-muted-foreground hover:border-white/25",
+                    : "border-border bg-card text-muted-foreground hover:border-primary/30",
                 )}
               >
                 <g.icon className="w-3.5 h-3.5" />

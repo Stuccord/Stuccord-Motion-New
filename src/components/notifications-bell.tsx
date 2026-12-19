@@ -170,7 +170,7 @@ export function NotificationsBell() {
                   <button
                     className={cn(
                       "w-full text-left flex gap-2.5 px-3 py-2.5 hover:bg-surface transition-colors",
-                      isNew && "bg-white/[0.06]",
+                      isNew && "bg-primary/[0.05]",
                     )}
                     onClick={() => {
                       setOpen(false);

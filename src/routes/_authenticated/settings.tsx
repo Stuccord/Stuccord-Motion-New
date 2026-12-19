@@ -84,7 +84,7 @@ function SettingsPage() {
                     id="display-name"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    className="bg-card border-border focus:border-white/15"
+                    className="bg-card border-border focus:border-primary/40"
                   />
                 </div>
                 <div className="space-y-1.5">

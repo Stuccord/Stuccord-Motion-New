@@ -99,7 +99,7 @@ export function NewProjectPictures({
                     onClick={() => remove(p.id)}
                     disabled={disabled}
                     aria-label={`Remove ${p.file.name}`}
-                    className="rounded-md p-1 hover:bg-white/5 disabled:opacity-50"
+                    className="rounded-md p-1 hover:bg-surface-2 disabled:opacity-50"
                   >
                     <X className="h-4 w-4 text-muted-foreground" />
                   </button>
@@ -141,8 +141,8 @@ export function NewProjectPictures({
           className={cn(
             "mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-5 text-sm transition-colors disabled:opacity-50",
             dragOver
-              ? "border-primary bg-white/[0.06] text-foreground"
-              : "border-border text-muted-foreground hover:border-white/20 hover:text-foreground",
+              ? "border-primary bg-primary/[0.06] text-foreground"
+              : "border-border text-muted-foreground hover:border-primary/30 hover:text-foreground",
           )}
         >
           <ImagePlus className="h-4 w-4" />

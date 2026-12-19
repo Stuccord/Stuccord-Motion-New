@@ -98,8 +98,8 @@ export function ApiKeySettings() {
 
       {made && (
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-2">
-          <div className="text-sm font-semibold text-emerald-300">Your new key “{made.name}”</div>
-          <p className="text-[13px] text-emerald-300/80">
+          <div className="text-sm font-semibold text-emerald-700">Your new key “{made.name}”</div>
+          <p className="text-[13px] text-emerald-700/80">
             Copy it now. It won&apos;t be shown again; if you lose it, revoke it and make a new one.
           </p>
           <div className="flex gap-2">
@@ -118,7 +118,7 @@ export function ApiKeySettings() {
           <Button
             variant="ghost"
             size="sm"
-            className="-ml-2 text-emerald-300"
+            className="-ml-2 text-emerald-700"
             onClick={() => setMade(null)}
           >
             I&apos;ve saved it
@@ -162,7 +162,7 @@ export function ApiKeySettings() {
                   "rounded-lg border px-3 py-2 text-left transition",
                   scope === value
                     ? "border-violet-500 bg-violet-500/10"
-                    : "border-border hover:border-white/15",
+                    : "border-border hover:border-primary/30",
                 )}
               >
                 <div className="text-[13px] font-medium">{label}</div>
@@ -193,7 +193,7 @@ export function ApiKeySettings() {
             <Loader2 className="w-4 h-4 animate-spin" /> Loading…
           </div>
         ) : keys.error ? (
-          <p className="text-sm text-rose-400">
+          <p className="text-sm text-rose-600">
             {keys.error instanceof Error ? keys.error.message : "Couldn't load your keys"}
           </p>
         ) : list.length === 0 ? (
@@ -213,7 +213,7 @@ export function ApiKeySettings() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
+                  className="text-rose-600 hover:text-rose-700 hover:bg-rose-500/10"
                   onClick={() => setRevoking(k)}
                 >
                   <Trash2 className="w-3.5 h-3.5 mr-1" /> Revoke

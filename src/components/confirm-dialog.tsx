@@ -67,7 +67,7 @@ export function ConfirmDialogHost() {
   const danger = current?.tone === "danger";
   return (
     <AlertDialog open={!!current} onOpenChange={(open) => !open && answer(false)}>
-      <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm gap-5 rounded-2xl border-white/10 bg-card p-6 shadow-2xl sm:rounded-2xl">
+      <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm gap-5 rounded-2xl border-border bg-card p-6 shadow-2xl sm:rounded-2xl">
         <AlertDialogHeader className="space-y-1.5 text-left">
           <AlertDialogTitle className="text-base font-semibold leading-snug">
             {current?.title}
@@ -80,7 +80,7 @@ export function ConfirmDialogHost() {
         </AlertDialogHeader>
         <AlertDialogFooter className="flex-row gap-2 space-x-0 sm:space-x-0">
           <AlertDialogCancel
-            className="mt-0 flex-1 rounded-full border-white/10 bg-white/5 hover:bg-white/10"
+            className="mt-0 flex-1 rounded-full border-border bg-surface hover:bg-surface-2"
             onClick={() => answer(false)}
           >
             {current?.cancelLabel ?? "Cancel"}

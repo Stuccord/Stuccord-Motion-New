@@ -105,19 +105,23 @@ function BillingPage() {
 
   return (
     <AppShell title="Billing" subtitle="Your plan and how much of it you've used this month.">
-      <Card className="bg-[radial-gradient(ellipse_70%_120%_at_100%_0%,rgba(255,255,255,0.05),transparent_60%),linear-gradient(180deg,var(--color-card),var(--color-background))] text-white p-6 sm:p-8 mb-6 relative overflow-hidden border border-white/10">
-        <div className="absolute inset-0 bg-grid opacity-30 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)] pointer-events-none" />
+      <Card className="bg-brand text-white p-6 sm:p-8 mb-6 relative overflow-hidden rounded-[28px] border-0 shadow-[0_30px_60px_-34px_rgba(255,45,135,0.55)]">
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <div className="absolute -left-20 -top-24 h-72 w-72 animate-blob-a rounded-full bg-white/25 blur-3xl" />
+          <div className="absolute -bottom-24 right-0 h-80 w-80 animate-blob-b rounded-full bg-[#5ab8ff]/35 blur-3xl" />
+          <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.18)_1px,transparent_1px)] [background-size:22px_22px] opacity-40" />
+        </div>
         <div className="relative">
           <Badge
             variant="outline"
-            className="border-white/20 text-white/70 text-[10px] uppercase tracking-wider mb-2"
+            className="border-white/40 text-white text-[10px] uppercase tracking-wider mb-2"
           >
             Current plan
           </Badge>
           <div className="caps-label text-3xl sm:text-4xl">
             {allowances?.personal.plan ?? "Free"}
           </div>
-          <div className="text-sm text-white/70 mt-1">
+          <div className="text-sm text-white/85 mt-1">
             {isLoading ? (
               "Loading your usage…"
             ) : (
@@ -136,7 +140,7 @@ function BillingPage() {
             )}
           </div>
           <div className="mt-3 max-w-sm">
-            <Progress value={pct} className="h-1.5 bg-white/10" />
+            <Progress value={pct} className="h-1.5 bg-white/25 [&>div]:bg-white" />
           </div>
           <PlanStatus />
           <CreditsLine />
@@ -205,7 +209,7 @@ function PlanStatus() {
   if (!sub) return null;
   const every = sub.interval === "year" ? "yearly" : "monthly";
   return (
-    <p className="mt-3 text-xs text-white/70" data-plan-status>
+    <p className="mt-3 text-xs text-white/85" data-plan-status>
       {sub.pastDue
         ? "Your last payment didn't go through. Paddle will try again; update your card under Manage subscription."
         : sub.endsAt
@@ -309,7 +313,7 @@ function PlanPicker() {
             Cancel any time; your plan runs to the end of what you&apos;ve paid for.
           </p>
         </div>
-        <div className="inline-flex rounded-md border border-white/10 p-0.5 text-xs" role="group">
+        <div className="inline-flex rounded-md border border-border p-0.5 text-xs" role="group">
           {(["month", "year"] as const).map((i) => (
             <button
               key={i}
@@ -364,7 +368,7 @@ function PlanPicker() {
             <Card
               key={id}
               className={
-                "p-6 flex flex-col " + (id === current ? "border-primary/60" : "border-white/10")
+                "p-6 flex flex-col " + (id === current ? "border-primary/60" : "border-border")
               }
               data-plan={id}
             >
@@ -388,7 +392,7 @@ function PlanPicker() {
               <ul className="mt-4 space-y-2 flex-1">
                 {planFeatures(p).map((f) => (
                   <li key={f} className="flex items-start gap-2 text-[13px]">
-                    <Check className="w-3.5 h-3.5 text-emerald-400 mt-1 shrink-0" /> {f}
+                    <Check className="w-3.5 h-3.5 text-emerald-600 mt-1 shrink-0" /> {f}
                   </li>
                 ))}
               </ul>
@@ -430,7 +434,7 @@ function CreditsLine() {
   if (!data) return null;
   const c = data.credits;
   return (
-    <div className="mt-4 text-sm text-white/70" data-credits>
+    <div className="mt-4 text-sm text-white/85" data-credits>
       {c.unlimited ? (
         "Credits: no limit on your account"
       ) : (
@@ -493,7 +497,7 @@ function CreditPacks() {
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {CREDIT_PACKS.map((p) => (
-            <div key={p.id} className="rounded-lg border border-white/10 p-4" data-pack={p.id}>
+            <div key={p.id} className="rounded-lg border border-border p-4" data-pack={p.id}>
               <div className="text-2xl font-semibold tabular-nums">
                 {p.credits.toLocaleString()}
               </div>
@@ -518,7 +522,7 @@ function CreditPacks() {
         <p className="text-xs text-muted-foreground mt-0.5">
           Taken when you start an action; given back if it fails.
         </p>
-        <ul className="mt-4 divide-y divide-white/5 text-[13px]">
+        <ul className="mt-4 divide-y divide-border text-[13px]">
           {CREDIT_PRICE_LIST.map((row) => (
             <li key={row.what} className="flex items-baseline justify-between gap-3 py-1.5">
               <span>{row.what}</span>

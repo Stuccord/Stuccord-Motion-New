@@ -33,7 +33,7 @@ import {
   CreditCard,
   Gift,
 } from "lucide-react";
-import logoUrl from "@/assets/logo-white.svg";
+import logoUrl from "@/assets/logo-black.svg";
 import { WorkspaceSwitcher } from "@/components/workspace-switcher";
 import { useWorkspace } from "@/lib/use-workspace";
 import { NotificationsBell } from "@/components/notifications-bell";
@@ -156,16 +156,16 @@ export function AppShell({
           // icons, 16 px labels. Computers: the compact sidebar.
           "group relative flex items-center gap-2.5 rounded-[10px] lg:rounded-lg h-11 lg:h-auto px-2.5 lg:py-2 text-[16px] leading-5 lg:text-[13px] lg:leading-normal font-medium transition-all duration-150",
           active
-            ? "bg-white/[0.07] text-foreground font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-primary"
-            : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]",
+            ? "bg-primary/[0.09] text-foreground font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-brand"
+            : "text-ink-soft hover:text-foreground hover:bg-surface",
         )}
       >
-        <Icon className={cn("w-5 h-5 lg:w-4 lg:h-4 shrink-0 transition-colors", active ? "text-primary-glow" : "text-muted-foreground group-hover:text-foreground")} />
+        <Icon className={cn("w-5 h-5 lg:w-4 lg:h-4 shrink-0 transition-colors", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
         <span className="truncate">{item.label}</span>
         {item.badge && (
           <span className={cn(
             "ml-auto text-[9px] font-semibold px-1.5 py-0.5 rounded-full uppercase tracking-wider",
-            active ? "bg-primary text-primary-foreground" : "bg-white/10 text-foreground/80",
+            active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary",
           )}>
             {item.badge}
           </span>
@@ -176,17 +176,17 @@ export function AppShell({
 
   const SidebarInner = (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center gap-2 px-4 border-b border-border">
+      <div className="flex h-16 items-center gap-2 px-4">
         <Link to="/dashboard" className="flex items-center gap-2 min-w-0 flex-1">
           <img
             src={logoUrl}
             alt=""
             width={28}
             height={28}
-            className="h-7 w-7 shrink-0 object-contain"
+            className="h-8 w-8 shrink-0 object-contain"
           />
-          <span className="font-display text-[15px] font-bold tracking-tight truncate text-foreground">
-            Stuccord <span className="text-foreground/60">Motion</span>
+          <span className="font-display text-[16px] font-bold tracking-tight truncate text-foreground">
+            Stuccord <span className="text-primary">Motion</span>
           </span>
         </Link>
         {/* Phones and tablets: close it with the same icon that opened it. */}
@@ -215,7 +215,7 @@ export function AppShell({
         </button>
         <Link
           to="/projects/new"
-          className="lg:hidden flex h-11 items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.06] px-2.5 text-[16px] font-semibold leading-5 text-foreground"
+          className="lg:hidden flex h-11 items-center gap-2.5 rounded-[10px] bg-primary px-2.5 text-[16px] font-semibold leading-5 text-primary-foreground"
         >
           <Plus className="w-5 h-5" /> Create
         </Link>
@@ -245,10 +245,11 @@ export function AppShell({
           </ul>
         </div>
 
-        <div className="mx-1 relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
+        <div className="mx-1 relative overflow-hidden rounded-2xl border border-border bg-card p-3.5 shadow-[0_10px_30px_-22px_rgba(19,19,31,0.35)]">
+          <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-brand opacity-[0.16] blur-2xl" />
           <div className="relative">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground/70">
-              <Gift className="w-3 h-3" /> {usage?.allowance.plan ?? "Free"} plan
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-soft">
+              <Gift className="w-3 h-3 text-primary" /> {usage?.allowance.plan ?? "Free"} plan
             </div>
             {credits && !credits.unlimited && !("unknown" in credits) && (
               <div className="mt-2 flex items-baseline gap-1.5" data-credit-balance>
@@ -274,13 +275,13 @@ export function AppShell({
                 </>
               )}
             </div>
-            <div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden">
-              <div className="h-full bg-primary transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ width: `${usePct}%` }} />
+            <div className="mt-2 h-1.5 rounded-full bg-surface-2 overflow-hidden">
+              <div className="h-full bg-brand transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ width: `${usePct}%` }} />
             </div>
             <Button
               size="sm"
               variant="outline"
-              className="w-full mt-3 h-8 text-xs"
+              className="w-full mt-3 h-8 rounded-full text-xs font-semibold"
               onClick={() => navigate({ to: "/billing" })}
             >
               Plan &amp; credits
@@ -305,7 +306,7 @@ export function AppShell({
           onClick={() => (!!user ? navigate({ to: "/settings" }) : navigate({ to: "/auth", search: { next: undefined } }))}
           className="flex w-full items-center gap-2.5 rounded-lg p-2 hover:bg-surface transition-colors text-left"
         >
-          <div className="w-8 h-8 rounded-full bg-white/10 text-foreground text-[11px] font-semibold grid place-items-center shrink-0 shadow-sm">
+          <div className="w-8 h-8 rounded-full bg-brand text-white text-[11px] font-semibold grid place-items-center shrink-0 shadow-sm">
             {initials}
           </div>
           <div className="min-w-0 flex-1">
@@ -320,26 +321,26 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 border-r border-border bg-[oklch(0.135_0.004_275)] z-30">
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 border-r border-border bg-white z-30">
         {SidebarInner}
       </aside>
 
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-40">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[327px] max-w-[87vw] bg-[oklch(0.135_0.004_275)] border-r border-border shadow-2xl">
+          <div className="absolute inset-0 bg-[#13131f]/40 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-[327px] max-w-[87vw] bg-white border-r border-border shadow-2xl">
             {SidebarInner}
           </aside>
         </div>
       )}
 
       <div className="lg:pl-60">
-        <header className="sticky top-0 z-20 border-b border-border bg-background/75 backdrop-blur-xl">
-          <div className="relative flex h-14 items-center gap-3 px-4 sm:px-6">
+        <header className="sticky top-0 z-20 border-b border-hairline bg-background/80 backdrop-blur-xl">
+          <div className="relative flex h-16 items-center gap-3 px-4 sm:px-6">
             {/* Phones and tablets: the page's name in the middle of the bar (Higgsfield's way). */}
             {(title ?? barTitle) && (
               <div
-                className="lg:hidden pointer-events-none absolute inset-x-0 top-0 flex h-14 items-center justify-center"
+                className="lg:hidden pointer-events-none absolute inset-x-0 top-0 flex h-16 items-center justify-center"
                 aria-hidden
               >
                 <span className="max-w-[48%] truncate text-[16px] font-medium leading-5 text-foreground">
@@ -380,7 +381,7 @@ export function AppShell({
               <Button
                 size="sm"
                 onClick={() => navigate({ to: "/projects/new" })}
-                className="hidden sm:inline-flex"
+                className="hidden sm:inline-flex h-9 rounded-full px-4 font-semibold shadow-[0_10px_26px_-12px_rgba(255,90,31,0.8)] transition-all hover:-translate-y-px"
               >
                 <Plus className="w-4 h-4" /> Create
               </Button>
@@ -388,7 +389,7 @@ export function AppShell({
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="max-lg:hidden flex items-center gap-2 p-1 pr-2 rounded-full hover:bg-surface cursor-pointer">
-                    <div className="w-7 h-7 rounded-full bg-white/10 text-foreground text-[11px] font-semibold grid place-items-center">
+                    <div className="w-7 h-7 rounded-full bg-brand text-white text-[11px] font-semibold grid place-items-center">
                       {initials}
                     </div>
                     <ChevronDown className="w-3.5 h-3.5 text-muted-foreground hidden sm:block" />

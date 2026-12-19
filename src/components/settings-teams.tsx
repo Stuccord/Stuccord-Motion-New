@@ -50,7 +50,7 @@ export function TeamSettings() {
             <Loader2 className="w-4 h-4 animate-spin" /> Loading…
           </div>
         ) : teams.error ? (
-          <p className="text-sm text-rose-400">
+          <p className="text-sm text-rose-600">
             {teams.error instanceof Error ? teams.error.message : "Couldn't load your teams"}
           </p>
         ) : list.length === 0 ? (

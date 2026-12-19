@@ -86,7 +86,7 @@ function AnalyticsPage() {
             {!isLoading && chart.points.some((p) => p > 0) && (
               <div className={cn(
                 "inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-full",
-                chart.delta >= 0 ? "text-emerald-300 bg-emerald-500/10" : "text-red-300 bg-red-500/10",
+                chart.delta >= 0 ? "text-emerald-700 bg-emerald-500/10" : "text-red-700 bg-red-500/10",
               )}>
                 {chart.delta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
                 {chart.delta >= 0 ? "+" : ""}{chart.delta}% vs prior 15d
@@ -239,7 +239,7 @@ function StatCard({ label, value, icon: Icon, tone = "default", trend }: {
   const toneMap = {
     default: "bg-surface-2 text-muted-foreground",
     primary: "bg-violet-500/15 text-violet-300",
-    success: "bg-emerald-500/15 text-emerald-300",
+    success: "bg-emerald-500/15 text-emerald-700",
     muted: "bg-surface-2 text-muted-foreground/70",
   };
   return (

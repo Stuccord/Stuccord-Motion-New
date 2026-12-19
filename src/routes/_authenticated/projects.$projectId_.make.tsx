@@ -449,7 +449,7 @@ function MakePage() {
             <div className="space-y-4">
               {graphicsError && (
                 <div
-                  className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-300"
+                  className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-700"
                   data-graphics-error
                 >
                   <div className="font-semibold">Made without graphics</div>
@@ -483,7 +483,7 @@ function MakePage() {
                           "px-2.5 h-7 rounded-md text-xs border transition-colors disabled:opacity-60",
                           l.id === look
                             ? "bg-primary text-primary-foreground border-primary disabled:opacity-100"
-                            : "border-border bg-surface hover:border-white/20",
+                            : "border-border bg-surface hover:border-primary/30",
                         )}
                       >
                         {l.label}
@@ -496,7 +496,7 @@ function MakePage() {
                   {look &&
                     METAPHOR_LOOKS.has(look) &&
                     !planState.plan.elements.some((e) => e.type === "metaphor") && (
-                      <p className="text-[11px] text-amber-200/90">
+                      <p className="text-[11px] text-amber-800">
                         This look's drawn or 3D metaphor scenes are planned with the graphics: press
                         Redo the graphics below to add them.
                       </p>
@@ -559,7 +559,7 @@ function MakePage() {
         )}
 
         {runNotes.length > 0 && (
-          <ul className="text-xs text-amber-200/90 space-y-1" data-run-notes>
+          <ul className="text-xs text-amber-800 space-y-1" data-run-notes>
             {runNotes.map((n) => (
               <li key={n}>{n}</li>
             ))}
@@ -567,7 +567,7 @@ function MakePage() {
         )}
 
         {error && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300 space-y-3">
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 space-y-3">
             <div>{error}</div>
             <div className="flex gap-2">
               <Button size="sm" onClick={() => void tryAgain()} disabled={busy}>
@@ -620,9 +620,9 @@ function StepRow({
       <Mark
         className={cn(
           "w-5 h-5 shrink-0 mt-0.5",
-          state === "done" && "text-emerald-400",
+          state === "done" && "text-emerald-600",
           state === "active" && "text-foreground/70 animate-spin",
-          state === "failed" && "text-red-400",
+          state === "failed" && "text-red-600",
           (state === "skipped" || state === "waiting") && "text-muted-foreground/40",
         )}
       />
@@ -642,7 +642,7 @@ function StepRow({
               <span className="truncate">{progress.text}</span>
               <span className="tabular-nums">{progress.pct}%</span>
             </div>
-            <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div className="h-1.5 rounded-full bg-surface-2 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-primary to-primary-glow transition-all duration-700"
                 style={{ width: `${Math.max(4, progress.pct)}%` }}

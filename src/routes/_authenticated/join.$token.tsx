@@ -84,7 +84,7 @@ function JoinPage() {
                 </Link>
               </Button>
             ) : inv.full ? (
-              <p className="text-sm text-amber-300">
+              <p className="text-sm text-amber-700">
                 This team is full on its plan. Ask one of its admins to make room.
               </p>
             ) : (

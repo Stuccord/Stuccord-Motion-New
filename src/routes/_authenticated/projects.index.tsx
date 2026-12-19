@@ -53,10 +53,10 @@ type StatusKey = "draft" | "queued" | "processing" | "ready" | "failed";
 
 const STATUS_META: Record<StatusKey, { label: string; className: string; dot: string }> = {
   draft: { label: "Draft", className: "bg-surface-2 text-muted-foreground", dot: "bg-muted-foreground/60" },
-  queued: { label: "Queued", className: "bg-amber-500/10 text-amber-300", dot: "bg-amber-500" },
-  processing: { label: "Rendering", className: "bg-blue-500/10 text-blue-300", dot: "bg-blue-500 animate-pulse" },
-  ready: { label: "Ready", className: "bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-500" },
-  failed: { label: "Failed", className: "bg-red-500/10 text-red-300", dot: "bg-red-500" },
+  queued: { label: "Queued", className: "bg-amber-500/10 text-amber-700", dot: "bg-amber-500" },
+  processing: { label: "Rendering", className: "bg-blue-500/10 text-blue-700", dot: "bg-blue-500 animate-pulse" },
+  ready: { label: "Ready", className: "bg-emerald-500/10 text-emerald-700", dot: "bg-emerald-500" },
+  failed: { label: "Failed", className: "bg-red-500/10 text-red-700", dot: "bg-red-500" },
 };
 
 function StatusPill({ status }: { status: string }) {
@@ -155,7 +155,7 @@ function ProjectsPage() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="p-1.5 rounded-md hover:bg-white/5"
+            className="p-1.5 rounded-md hover:bg-surface-2"
             onClick={(e) => e.stopPropagation()}
             aria-label={`More for ${p.title}`}
           >
@@ -195,7 +195,7 @@ function ProjectsPage() {
           {(intoTeams.length > 0 || outOfTeam) && p.can_delete && <DropdownMenuSeparator />}
           {p.can_delete && (
             <DropdownMenuItem
-              className="text-red-400"
+              className="text-red-600"
               onClick={(e) => {
                 e.stopPropagation();
                 void confirmDialog({
@@ -286,7 +286,7 @@ function ProjectsPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Filter by title…"
-              className="pl-8 h-9 text-sm bg-card border-border focus:border-white/15"
+              className="pl-8 h-9 text-sm bg-card border-border focus:border-primary/40"
             />
           </div>
           <div className="hidden sm:flex items-center bg-card border border-border rounded-md p-0.5">
@@ -328,7 +328,7 @@ function ProjectsPage() {
       ) : view === "grid" ? (
         <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((p) => (
-            <div key={p.id} className="group relative bg-card border border-border rounded-2xl p-2.5 sm:p-3 hover:border-white/10 hover:bg-surface transition-all">
+            <div key={p.id} className="group relative bg-card border border-border rounded-2xl p-2.5 sm:p-3 hover:border-primary/30 hover:bg-surface transition-all">
               <Link to="/projects/$projectId" params={{ projectId: p.id }} className="absolute inset-0 rounded-2xl" aria-label={p.title} />
               <ProjectThumb ratio={p.aspect_ratio} title={p.title} src={p.thumbnail_signed_url} />
               <div className="mt-3 flex items-start justify-between gap-2 px-0.5">

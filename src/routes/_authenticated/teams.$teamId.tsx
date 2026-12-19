@@ -362,7 +362,7 @@ function TeamPage() {
                         {role === "owner" && canRemove(m) && <DropdownMenuSeparator />}
                         {canRemove(m) && (
                           <DropdownMenuItem
-                            className="text-rose-400"
+                            className="text-rose-600"
                             onClick={() => setConfirm({ kind: "remove", member: m })}
                           >
                             <Trash2 className="w-3.5 h-3.5 mr-2" /> Remove from team
@@ -397,7 +397,7 @@ function TeamPage() {
             </div>
 
             {full ? (
-              <p className="text-[13px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+              <p className="text-[13px] text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
                 The team is full ({seats.limit} people on the {team.planLabel} plan). Remove someone
                 to make room.
               </p>
@@ -437,10 +437,10 @@ function TeamPage() {
 
             {link && (
               <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 space-y-2">
-                <div className="text-[13px] font-medium text-emerald-300">
+                <div className="text-[13px] font-medium text-emerald-700">
                   Invite link for an {link.role}
                 </div>
-                <p className="text-[12px] text-emerald-300/80">
+                <p className="text-[12px] text-emerald-700/80">
                   Copy it now: it won&apos;t be shown again. You can revoke it below.
                 </p>
                 <div className="flex gap-2">
@@ -479,7 +479,7 @@ function TeamPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
+                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-500/10"
                       onClick={() => doRevoke.mutate(i.id)}
                       disabled={doRevoke.isPending}
                     >
@@ -520,7 +520,7 @@ function TeamPage() {
               </div>
               <Button
                 variant="outline"
-                className="text-rose-400 border-rose-500/30 hover:bg-rose-500/10"
+                className="text-rose-600 border-rose-500/30 hover:bg-rose-500/10"
                 onClick={() => setConfirm({ kind: "delete" })}
               >
                 <Trash2 className="w-4 h-4 mr-1.5" /> Delete team
@@ -536,7 +536,7 @@ function TeamPage() {
               </div>
               <Button
                 variant="outline"
-                className="text-rose-400 border-rose-500/30 hover:bg-rose-500/10"
+                className="text-rose-600 border-rose-500/30 hover:bg-rose-500/10"
                 onClick={() => setConfirm({ kind: "leave" })}
               >
                 <LogOut className="w-4 h-4 mr-1.5" /> Leave team

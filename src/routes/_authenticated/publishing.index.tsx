@@ -209,7 +209,7 @@ function PublishingPage() {
           </div>
 
           {setup.isSuccess && platforms.length === 0 && (
-            <div className="flex gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 p-3 text-[13px] text-amber-300 mb-3">
+            <div className="flex gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 p-3 text-[13px] text-amber-700 mb-3">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
                 Posting isn&apos;t switched on yet: the site owner still has to add the YouTube,
@@ -223,7 +223,7 @@ function PublishingPage() {
               <Loader2 className="w-4 h-4 animate-spin" /> Loading…
             </div>
           ) : accounts.error ? (
-            <p className="text-sm text-rose-400">
+            <p className="text-sm text-rose-600">
               {accounts.error instanceof Error
                 ? accounts.error.message
                 : "Couldn't load your accounts"}
@@ -247,7 +247,7 @@ function PublishingPage() {
                       <PlatformIcon platform={a.platform} className="w-3 h-3" />
                       {PLATFORM_LABEL[a.platform]}
                       {a.status !== "active" && (
-                        <span className="text-amber-300">· needs reconnecting</span>
+                        <span className="text-amber-700">· needs reconnecting</span>
                       )}
                     </div>
                   </div>
@@ -260,7 +260,7 @@ function PublishingPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
+                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-500/10"
                       onClick={() => setDisconnecting(a)}
                     >
                       <Unplug className="w-3.5 h-3.5 mr-1" /> Disconnect
@@ -308,7 +308,7 @@ function PublishingPage() {
               <Loader2 className="w-4 h-4 animate-spin" /> Loading…
             </div>
           ) : posts.error ? (
-            <p className="text-sm text-rose-400">
+            <p className="text-sm text-rose-600">
               {posts.error instanceof Error ? posts.error.message : "Couldn't load your posts"}
             </p>
           ) : grouped[view].length === 0 ? (
@@ -333,7 +333,7 @@ function PublishingPage() {
         </section>
       </div>
 
-      <PublishDialog open={composing} onOpenChange={setComposing} workspace={ws.id} />
+      <PublishDialog open={composing} onOpenChange={setComposing} workspace={ws.id} dark={false} />
       <DisconnectDialog account={disconnecting} onClose={() => setDisconnecting(null)} />
     </AppShell>
   );
@@ -342,16 +342,16 @@ function PublishingPage() {
 function StatusBadge({ post }: { post: SocialPost }) {
   if (post.status === "published" && isDraft(post)) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-300">
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-700">
         Sent to TikTok drafts
       </span>
     );
   }
   const map: Record<SocialPost["status"], [string, string]> = {
     scheduled: ["Scheduled", "bg-violet-500/10 text-violet-300"],
-    uploading: ["Uploading…", "bg-sky-500/10 text-sky-300"],
-    published: ["Posted", "bg-emerald-500/10 text-emerald-300"],
-    failed: ["Failed", "bg-rose-500/10 text-rose-300"],
+    uploading: ["Uploading…", "bg-sky-500/10 text-sky-700"],
+    published: ["Posted", "bg-emerald-500/10 text-emerald-700"],
+    failed: ["Failed", "bg-rose-500/10 text-rose-700"],
     canceled: ["Canceled", "bg-surface-2 text-muted-foreground"],
   };
   const [label, cls] = map[post.status];
@@ -428,7 +428,7 @@ function PostRow({ post, onChanged }: { post: SocialPost; onChanged: () => void 
           <div
             className={cn(
               "text-[12px] mt-1",
-              post.status === "failed" ? "text-rose-400" : "text-muted-foreground",
+              post.status === "failed" ? "text-rose-600" : "text-muted-foreground",
             )}
           >
             {post.error}
@@ -495,7 +495,7 @@ function PostRow({ post, onChanged }: { post: SocialPost; onChanged: () => void 
             <Button
               variant="ghost"
               size="sm"
-              className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
+              className="text-rose-600 hover:text-rose-700 hover:bg-rose-500/10"
               onClick={() => act.mutate({ kind: "cancel" })}
               disabled={act.isPending}
             >

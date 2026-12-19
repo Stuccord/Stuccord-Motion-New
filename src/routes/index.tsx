@@ -36,8 +36,16 @@ import {
   Maximize2,
   ZoomIn,
   ZoomOut,
+  Youtube,
+  Instagram,
+  Linkedin,
+  Facebook,
+  Mic2,
+  Download,
+  ShieldCheck,
 } from "lucide-react";
 import logoUrl from "@/assets/logo-white.svg";
+import logoDarkUrl from "@/assets/logo-black.svg";
 import { PLANS, PLAN_IDS, planFeatures } from "@/lib/plans";
 import { MAX_UPLOAD_MB } from "@/lib/upload-rules";
 import creatorPortrait from "@/assets/creator-portrait.jpg";
@@ -51,7 +59,8 @@ export const Route = createFileRoute("/")({
 });
 
 /* ============================================================
-   Reveal hook
+   Scroll reveal: fades and lifts its children in when they
+   scroll into view (styles: .reveal / .is-in in styles.css).
    ============================================================ */
 function useReveal<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
@@ -59,6 +68,10 @@ function useReveal<T extends HTMLElement>() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setShown(true);
+      return;
+    }
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -66,7 +79,7 @@ function useReveal<T extends HTMLElement>() {
           io.disconnect();
         }
       },
-      { threshold: 0.15 },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -74,24 +87,96 @@ function useReveal<T extends HTMLElement>() {
   return { ref, shown };
 }
 
+function Reveal({
+  children,
+  delay = 0,
+  className = "",
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  const { ref, shown } = useReveal<HTMLDivElement>();
+  return (
+    <div
+      ref={ref}
+      className={"reveal " + (shown ? "is-in " : "") + className}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/* Soft colour tints for icons, chips and cards. (violet-* is remapped to the
+   orange accent in styles.css, so the purple tone uses purple-*.) */
+const TONES = {
+  orange: {
+    tile: "bg-orange-100 text-orange-600",
+    soft: "bg-orange-50",
+    chip: "bg-orange-100 text-orange-700",
+  },
+  pink: {
+    tile: "bg-pink-100 text-pink-600",
+    soft: "bg-pink-50",
+    chip: "bg-pink-100 text-pink-700",
+  },
+  purple: {
+    tile: "bg-purple-100 text-purple-600",
+    soft: "bg-purple-50",
+    chip: "bg-purple-100 text-purple-700",
+  },
+  sky: { tile: "bg-sky-100 text-sky-600", soft: "bg-sky-50", chip: "bg-sky-100 text-sky-700" },
+  emerald: {
+    tile: "bg-emerald-100 text-emerald-600",
+    soft: "bg-emerald-50",
+    chip: "bg-emerald-100 text-emerald-700",
+  },
+  amber: {
+    tile: "bg-amber-100 text-amber-600",
+    soft: "bg-amber-50",
+    chip: "bg-amber-100 text-amber-800",
+  },
+} as const;
+type Tone = keyof typeof TONES;
+
 /* ============================================================
    Nav
    ============================================================ */
 function Nav() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   return (
-    <header className="sticky top-0 z-50 border-b border-hairline bg-background/75 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-5">
-        <a href="#top" className="flex items-center gap-2.5">
-          <LogoMark />
-          <span className="text-[16px] font-semibold tracking-tight text-foreground">Stuccord</span>
-          <span className="rounded-full border border-white/10 bg-gradient-to-r from-primary/15 to-primary/5 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-primary">
-            Motion
+    <header
+      className={
+        "sticky top-0 z-50 transition-all duration-300 " +
+        (scrolled
+          ? "border-b border-hairline bg-white/80 shadow-[0_8px_30px_-20px_rgba(19,19,31,0.25)] backdrop-blur-xl"
+          : "border-b border-transparent bg-transparent")
+      }
+    >
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
+        <a href="#top" className="flex items-center gap-2">
+          <img
+            src={logoDarkUrl}
+            alt="Stuccord Motion logo"
+            width={36}
+            height={36}
+            className="h-9 w-9"
+          />
+          <span className="font-heading text-[17px] font-bold tracking-tight text-foreground">
+            Stuccord <span className="text-primary">Motion</span>
           </span>
         </a>
         <nav className="hidden items-center gap-1 md:flex">
           {[
             ["How it works", "#workflow"],
-            ["What it edits", "#product"],
+            ["Features", "#product"],
             ["Before / after", "#compare"],
             ["Pricing", "#pricing"],
             ["FAQ", "#faq"],
@@ -99,7 +184,7 @@ function Nav() {
             <a
               key={l}
               href={h}
-              className="rounded-md px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+              className="rounded-full px-3.5 py-2 text-[14px] font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-foreground"
             >
               {l}
             </a>
@@ -108,16 +193,16 @@ function Nav() {
         <div className="flex items-center gap-2">
           <a
             href="/auth"
-            className="hidden text-[13px] text-muted-foreground transition-colors hover:text-foreground md:block"
+            className="hidden rounded-full px-4 py-2 text-[14px] font-medium text-foreground transition-colors hover:bg-surface-2 md:block"
           >
             Sign in
           </a>
           <a
             href="/auth"
-            className="group inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background transition-all hover:bg-foreground/90"
+            className="group inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-[14px] font-semibold text-white transition-all hover:bg-primary"
           >
-            Upload footage
-            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+            Start free
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </a>
         </div>
       </div>
@@ -140,128 +225,131 @@ function LogoMark({ className = "h-10 w-10" }: { className?: string }) {
 /* ============================================================
    Hero
    ============================================================ */
+function HeroBackdrop() {
+  // Slowly drifting colour blobs on white, with a faint dot grid on top.
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="absolute -left-[10%] -top-[20%] h-[620px] w-[620px] animate-blob-a rounded-full bg-[#ff8a4c] opacity-40 blur-[110px]" />
+      <div className="absolute -right-[8%] top-[-10%] h-[560px] w-[560px] animate-blob-b rounded-full bg-[#ff4fa0] opacity-30 blur-[110px]" />
+      <div className="absolute left-[30%] top-[25%] h-[520px] w-[620px] animate-blob-b rounded-full bg-[#8b6bff] opacity-25 blur-[120px] [animation-delay:-8s]" />
+      <div className="absolute right-[15%] top-[45%] h-[320px] w-[320px] animate-blob-a rounded-full bg-[#5ab8ff] opacity-25 blur-[100px] [animation-delay:-12s]" />
+      <div
+        className="absolute inset-0 opacity-[0.35]"
+        style={{
+          backgroundImage: "radial-gradient(rgba(19,19,31,0.12) 1px, transparent 1px)",
+          backgroundSize: "22px 22px",
+          maskImage: "linear-gradient(to bottom, black, transparent 75%)",
+          WebkitMaskImage: "linear-gradient(to bottom, black, transparent 75%)",
+        }}
+      />
+      <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-white" />
+    </div>
+  );
+}
+
 function Hero() {
   return (
-    <section id="top" className="relative overflow-hidden border-b border-hairline">
-      <div className="pointer-events-none absolute inset-0 bg-aurora opacity-60" />
-      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[560px] w-[900px] -translate-x-1/2 rounded-full bg-white/[0.06] blur-[140px]" />
-      <HeroCurve />
+    <section id="top" className="relative -mt-16 overflow-hidden pt-16">
+      <HeroBackdrop />
 
-      {/* One heading for readers and search; the split one below is its picture. */}
-      <h1 className="sr-only">Upload the take. Get the edit.</h1>
+      <div className="relative mx-auto max-w-7xl px-5 pb-20 pt-14 text-center md:pt-20">
+        <a
+          href="#workflow"
+          className="group inline-flex animate-fade-up items-center gap-2 rounded-full border border-hairline bg-white/80 py-1 pl-1 pr-3.5 text-[13px] font-medium text-foreground shadow-sm backdrop-blur transition-colors hover:bg-white"
+        >
+          <span className="rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-semibold text-white">
+            New
+          </span>
+          The edit now makes itself
+          <ArrowRight className="h-3.5 w-3.5 text-ink-soft transition-transform group-hover:translate-x-0.5" />
+        </a>
 
-      <div className="relative mx-auto max-w-7xl px-5 pb-14 pt-10 lg:pb-20 lg:pt-14">
-        <div className="flex justify-center lg:justify-start">
+        <h1 className="mx-auto mt-7 max-w-5xl animate-fade-up font-heading text-[44px] font-extrabold leading-[1.02] tracking-[-0.045em] text-foreground [animation-delay:80ms] sm:text-[64px] lg:text-[84px]">
+          Upload the take.
+          <br />
+          Get the <span className="text-brand">finished edit.</span>
+        </h1>
+
+        <p className="mx-auto mt-6 max-w-2xl animate-fade-up text-[17px] leading-relaxed text-ink-soft [animation-delay:160ms] md:text-[19px]">
+          Stuccord turns a raw talking-head video into a polished motion-graphics edit: captions,
+          graphics on your words, AI story scenes, zooms and studio sound. Made for you,
+          automatically.
+        </p>
+
+        <div className="mt-9 flex animate-fade-up flex-col items-stretch justify-center gap-3 [animation-delay:240ms] sm:flex-row sm:items-center">
           <a
-            href="#workflow"
-            className="group inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/70 px-1 py-1 pr-3 text-xs text-foreground/80 backdrop-blur-md transition-colors hover:bg-surface"
+            href="/auth"
+            className="group inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-4 text-[16px] font-semibold text-white shadow-[0_14px_40px_-12px_rgba(255,90,31,0.7)] transition-all hover:-translate-y-0.5 hover:shadow-[0_20px_50px_-12px_rgba(255,90,31,0.8)]"
           >
-            <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium uppercase tracking-widest text-primary-foreground">
-              New
+            <Sparkles className="h-4 w-4" />
+            Make my first video, free
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </a>
+          <a
+            href="#compare"
+            className="inline-flex items-center justify-center gap-2.5 rounded-full border border-border bg-white px-6 py-4 text-[16px] font-semibold text-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-foreground text-white">
+              <Play className="ml-px h-2.5 w-2.5" fill="currentColor" />
             </span>
-            <span className="text-foreground">The edit now makes itself</span>
-            <ArrowUpRight className="h-3 w-3 text-foreground/70 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            See before and after
           </a>
         </div>
 
-        <div className="mt-8 grid items-end gap-8 lg:mt-6 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
-          {/* Left: the whole line, with the key word selected like a graphic in the editor. */}
-          <div aria-hidden className={HERO_WORDS + " text-center lg:text-left"}>
-            <span className="block whitespace-nowrap">Upload the take.</span>
-            <span className="block whitespace-nowrap">
-              Get the <SelectedWord>edit.</SelectedWord>
-            </span>
-          </div>
+        <ul className="mt-6 flex animate-fade-up flex-wrap justify-center gap-x-6 gap-y-2 text-[14px] text-ink-soft [animation-delay:320ms]">
+          {["No card needed", "Free plan", "Your footage never trains AI"].map((t) => (
+            <li key={t} className="flex items-center gap-1.5">
+              <span className="grid h-4 w-4 place-items-center rounded-full bg-emerald-100 text-emerald-600">
+                <Check className="h-2.5 w-2.5" strokeWidth={3} />
+              </span>
+              {t}
+            </li>
+          ))}
+        </ul>
 
-          {/* Right: the pitch and buttons. */}
-          <div className="text-center lg:pb-2 lg:text-left">
-            <p className="mx-auto max-w-md text-[16px] leading-relaxed text-muted-foreground lg:mx-0">
-              Stuccord turns a raw talking-head video into a finished motion-graphics edit:
-              captions, graphics on your words, AI story scenes, zooms and studio sound. Made for
-              you, automatically.
-            </p>
-            <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:justify-start">
-              <a
-                href="/auth"
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-[15px] font-semibold text-primary-foreground shadow-[0_10px_40px_-10px_color-mix(in_oklab,var(--color-primary)_70%,transparent)] transition-all hover:-translate-y-px"
-              >
-                <Sparkles className="h-4 w-4" />
-                Make my first video, free
-              </a>
-              <a
-                href="#compare"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-hairline bg-surface/60 px-6 py-3.5 text-[15px] font-medium text-foreground backdrop-blur-md transition-colors hover:border-white/10 hover:bg-surface"
-              >
-                <Play className="h-3.5 w-3.5 text-foreground/70" fill="currentColor" />
-                Before and after
-              </a>
-            </div>
-            <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground lg:justify-start">
-              {["No card", "Free to start", "Your footage never trains AI"].map((t) => (
-                <li key={t} className="flex items-center gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-foreground/70" />
-                  {t}
-                </li>
-              ))}
-            </ul>
+        {/* The product, front and centre, with live cards floating off its edges. */}
+        <div className="relative mx-auto mt-16 max-w-6xl animate-fade-up text-left [animation-delay:420ms]">
+          <div className="absolute -inset-x-10 -bottom-10 top-10 rounded-[40px] bg-brand opacity-25 blur-3xl" />
+          <div className="relative rounded-[22px] border border-white/60 bg-white/50 p-2 shadow-[0_50px_120px_-40px_rgba(19,19,31,0.45)] backdrop-blur-xl">
+            <DesktopEditor />
           </div>
-        </div>
-
-        {/* The editor window, with the auto edit's progress floating off its edge. */}
-        <div className="relative mx-auto mt-14 max-w-6xl">
-          <DesktopEditor />
-          <FloatCard className="-right-12 top-[46%] hidden xl:block">
+          <FloatCard className="-left-10 top-[30%] hidden xl:block">
             <MakingProgress />
           </FloatCard>
-        </div>
-
-        <dl className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-hairline bg-hairline text-center md:grid-cols-4">
-          {[
-            ["Automatic", "upload to finished edit"],
-            ["16", "motion graphic types"],
-            ["Word by word", "captions"],
-            ["Studio", "voice cleanup & mastering"],
-          ].map(([v, l]) => (
-            <div key={l} className="bg-background px-4 py-5">
-              <dt className="font-display text-xl font-bold tracking-tight text-foreground">{v}</dt>
-              <dd className="mt-1 text-[12px] text-muted-foreground">{l}</dd>
+          <FloatCard className="-right-12 top-[18%] hidden [animation-delay:-3s] xl:block">
+            <div className="flex items-center gap-3">
+              <span className={"grid h-9 w-9 place-items-center rounded-xl " + TONES.pink.tile}>
+                <Captions className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="text-[13px] font-semibold text-foreground">Captions added</div>
+                <div className="text-[12px] text-muted-foreground">Word by word, on the beat</div>
+              </div>
             </div>
-          ))}
-        </dl>
+          </FloatCard>
+          <FloatCard className="-right-8 bottom-[14%] hidden [animation-delay:-1.5s] xl:block">
+            <div className="flex items-center gap-3">
+              <span className={"grid h-9 w-9 place-items-center rounded-xl " + TONES.purple.tile}>
+                <Mic2 className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="text-[13px] font-semibold text-foreground">Studio voice</div>
+                <div className="text-[12px] text-muted-foreground">Cleaned and mastered</div>
+              </div>
+            </div>
+          </FloatCard>
+        </div>
       </div>
     </section>
   );
 }
 
-const HERO_WORDS =
-  "font-display text-[30px] font-bold uppercase leading-[1] tracking-[-0.03em] text-foreground sm:text-[44px] lg:text-[46px] xl:text-[58px]";
-
-/** A word with an editor's selection box round it: handles at the corners. */
-function SelectedWord({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="relative mt-2 inline-block rounded-sm border-2 border-primary-glow/80 bg-white/[0.06] px-3 pb-1 pt-2 text-gradient-violet">
-      {children}
-      {[
-        "-left-1.5 -top-1.5",
-        "-right-1.5 -top-1.5",
-        "-bottom-1.5 -left-1.5",
-        "-bottom-1.5 -right-1.5",
-      ].map((pos) => (
-        <span
-          key={pos}
-          className={"absolute h-3 w-3 rounded-full border-2 border-primary bg-white " + pos}
-        />
-      ))}
-    </span>
-  );
-}
-
-/** A small glassy card floating next to the phone. */
+/** A small white card floating gently next to the product shot. */
 function FloatCard({ className, children }: { className: string; children: React.ReactNode }) {
   return (
     <div
       className={
-        "absolute z-20 rounded-2xl border border-white/10 bg-surface/80 p-3 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.8)] backdrop-blur-xl " +
+        "absolute z-20 animate-float rounded-2xl border border-hairline bg-white/95 p-3.5 shadow-[0_24px_60px_-20px_rgba(19,19,31,0.35)] backdrop-blur-xl " +
         className
       }
     >
@@ -270,61 +358,79 @@ function FloatCard({ className, children }: { className: string; children: React
   );
 }
 
-/** The background's glowing curve, like a timeline's keyframe line. */
-function HeroCurve() {
+/* ============================================================
+   "Made for every feed" strip and quick stats
+   ============================================================ */
+/** The X (Twitter) mark: lucide only has the old bird. */
+function XMark({ className }: { className?: string }) {
   return (
-    <svg
-      aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-10 h-[620px] w-full opacity-70"
-      viewBox="0 0 1440 620"
-      preserveAspectRatio="none"
-      fill="none"
-    >
-      <defs>
-        <linearGradient id="hero-curve" x1="0" x2="1">
-          <stop offset="0" stopColor="var(--color-primary)" stopOpacity="0" />
-          <stop offset="0.3" stopColor="var(--color-primary-glow)" />
-          <stop offset="0.7" stopColor="var(--color-primary)" />
-          <stop offset="1" stopColor="var(--color-primary-glow)" stopOpacity="0" />
-        </linearGradient>
-        <filter id="hero-glow">
-          <feGaussianBlur stdDeviation="4" />
-        </filter>
-      </defs>
-      <path
-        d="M-20 520 C 200 520, 260 120, 520 140 S 820 560, 1060 470 S 1300 80, 1460 120"
-        stroke="url(#hero-curve)"
-        strokeWidth="6"
-        filter="url(#hero-glow)"
-        opacity="0.6"
-      />
-      <path
-        d="M-20 520 C 200 520, 260 120, 520 140 S 820 560, 1060 470 S 1300 80, 1460 120"
-        stroke="url(#hero-curve)"
-        strokeWidth="1.5"
-      />
-      <line
-        x1="0"
-        y1="560"
-        x2="1440"
-        y2="560"
-        stroke="var(--color-primary)"
-        strokeOpacity="0.35"
-        strokeDasharray="2 6"
-      />
-      {[120, 380, 700, 1010, 1300].map((x) => (
-        <rect
-          key={x}
-          x={x - 4}
-          y={556}
-          width="8"
-          height="8"
-          rx="2"
-          fill="var(--color-primary)"
-          opacity="0.8"
-        />
-      ))}
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+      <path d="M17.75 3h3.07l-6.71 7.67L22 21h-6.18l-4.84-6.33L5.44 21H2.37l7.18-8.2L2 3h6.33l4.38 5.79L17.75 3Zm-1.08 16.2h1.7L7.4 4.7H5.58l11.09 14.5Z" />
     </svg>
+  );
+}
+
+const FEEDS = [
+  { name: "TikTok", icon: Music2, color: "text-pink-500" },
+  { name: "Instagram Reels", icon: Instagram, color: "text-fuchsia-600" },
+  { name: "YouTube Shorts", icon: Youtube, color: "text-red-500" },
+  { name: "YouTube", icon: Youtube, color: "text-red-500" },
+  { name: "LinkedIn", icon: Linkedin, color: "text-sky-600" },
+  { name: "X", icon: XMark, color: "text-foreground" },
+  { name: "Facebook", icon: Facebook, color: "text-blue-600" },
+];
+
+function FeedStrip() {
+  const row = [...FEEDS, ...FEEDS];
+  return (
+    <section className="relative border-y border-hairline bg-white py-10">
+      <p className="text-center text-[13px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        Made for every feed you post to
+      </p>
+      <div className="relative mt-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
+        <div className="flex w-max animate-marquee gap-12 pr-12">
+          {row.map((f, i) => (
+            <span
+              key={f.name + i}
+              className="flex items-center gap-2.5 whitespace-nowrap font-heading text-[20px] font-bold tracking-tight text-foreground/70"
+            >
+              <f.icon className={"h-6 w-6 " + f.color} />
+              {f.name}
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Stats() {
+  const stats: { v: string; l: string; tone: Tone; icon: typeof Zap }[] = [
+    { v: "Automatic", l: "From upload to finished edit", tone: "orange", icon: Wand2 },
+    { v: "16", l: "Motion graphic types", tone: "pink", icon: Layers },
+    { v: "Word by word", l: "Captions, timed to your voice", tone: "purple", icon: Type },
+    { v: "Studio", l: "Voice cleanup and mastering", tone: "sky", icon: Volume2 },
+  ];
+  return (
+    <section className="bg-white">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-5 py-14 md:grid-cols-4 md:gap-5">
+        {stats.map((s, i) => (
+          <Reveal key={s.l} delay={i * 80}>
+            <div className={"lift h-full rounded-2xl p-5 md:p-6 " + TONES[s.tone].soft}>
+              <span
+                className={"grid h-10 w-10 place-items-center rounded-xl " + TONES[s.tone].tile}
+              >
+                <s.icon className="h-5 w-5" />
+              </span>
+              <div className="mt-4 font-heading text-[22px] font-extrabold tracking-tight text-foreground md:text-[26px]">
+                {s.v}
+              </div>
+              <div className="mt-1 text-[14px] text-ink-soft">{s.l}</div>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -682,135 +788,229 @@ function MakingProgress() {
   );
 }
 
-/* Vertical 9:16 phone-style preview inside the editor */
-
 /* ============================================================
-   Logo strip — creators shipping with Stuccord
+   How it works
    ============================================================ */
+function Workflow() {
+  const steps: {
+    k: string;
+    title: string;
+    body: string;
+    detail: string;
+    tone: Tone;
+    icon: typeof Zap;
+  }[] = [
+    {
+      k: "1",
+      title: "Upload your take",
+      body: "One talking-head video, or several clips. Paste your script if you have one; it is optional. Pick a look, or let the template pick it.",
+      detail: "MP4 · MOV · WebM · 9:16 · 1:1 · 16:9",
+      tone: "orange",
+      icon: Upload,
+    },
+    {
+      k: "2",
+      title: "Stuccord makes the edit",
+      body: "It transcribes you, plans motion graphics on your words, makes story scenes with AI, adds captions, zooms, sound effects and music, cleans up your voice and masters the sound. You watch it happen.",
+      detail: "Automatic · no editing skills needed",
+      tone: "pink",
+      icon: Wand2,
+    },
+    {
+      k: "3",
+      title: "Download, or make it yours",
+      body: "Get the finished MP4 straight away. Or change the look, redo the graphics, or open the editor and move, retype or delete anything the AI did.",
+      detail: "MP4 · 1080p",
+      tone: "purple",
+      icon: Download,
+    },
+  ];
+
+  return (
+    <section id="workflow" className="relative overflow-hidden bg-surface">
+      <div className="mx-auto max-w-7xl px-5 py-24 md:py-32">
+        <SectionHeader
+          center
+          eyebrow="How it works"
+          tone="orange"
+          title={
+            <>
+              Three steps. <span className="text-brand">You only do the first.</span>
+            </>
+          }
+          subtitle="No timeline, no keyframes, no plug-ins. Upload once and the whole edit is planned and made from what you say."
+        />
+
+        <div className="relative mt-16 grid gap-5 md:grid-cols-3">
+          <div
+            aria-hidden
+            className="absolute left-[16%] right-[16%] top-[44px] hidden h-px border-t-2 border-dashed border-border md:block"
+          />
+          {steps.map((s, i) => (
+            <Reveal key={s.k} delay={i * 120}>
+              <div className="lift relative flex h-full flex-col rounded-3xl border border-hairline bg-white p-7 shadow-[0_1px_2px_rgba(19,19,31,0.04)]">
+                <div className="flex items-center gap-4">
+                  <span
+                    className={
+                      "relative grid h-[60px] w-[60px] place-items-center rounded-2xl " +
+                      TONES[s.tone].tile
+                    }
+                  >
+                    <s.icon className="h-6 w-6" />
+                    <span className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-foreground text-[12px] font-bold text-white ring-4 ring-white">
+                      {s.k}
+                    </span>
+                  </span>
+                </div>
+                <h3 className="mt-6 font-heading text-[22px] font-bold tracking-tight text-foreground">
+                  {s.title}
+                </h3>
+                <p className="mt-2.5 text-[15px] leading-relaxed text-ink-soft">{s.body}</p>
+                <div
+                  className={
+                    "mt-auto inline-flex w-fit rounded-full px-3 py-1 pt-1 text-[12px] font-medium " +
+                    TONES[s.tone].chip
+                  }
+                  style={{ marginTop: "1.5rem" }}
+                >
+                  {s.detail}
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+
+        {/* What the AI picks out of a script */}
+        <Reveal delay={200} className="mt-8">
+          <div className="overflow-hidden rounded-3xl border border-hairline bg-white shadow-[0_1px_2px_rgba(19,19,31,0.04)]">
+            <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-6 py-3.5 text-[13px] font-semibold text-foreground">
+              <span className={"grid h-7 w-7 place-items-center rounded-lg " + TONES.orange.tile}>
+                <Sparkles className="h-3.5 w-3.5" />
+              </span>
+              Your script (optional)
+              <span className="ml-auto text-[12px] font-medium text-muted-foreground">
+                Highlighted: what the AI turns into graphics
+              </span>
+            </div>
+            <p className="px-6 py-6 text-[18px] leading-[1.9] text-foreground md:text-[20px]">
+              Most people{" "}
+              <span className="rounded-lg bg-orange-100 px-2 py-0.5 font-semibold text-orange-700">
+                quit right before it works
+              </span>
+              . I went from zero to{" "}
+              <span className="rounded-lg bg-pink-100 px-2 py-0.5 font-semibold text-pink-700">
+                10,000 subscribers
+              </span>{" "}
+              in a year with{" "}
+              <span className="rounded-lg bg-purple-100 px-2 py-0.5 font-semibold text-purple-700">
+                three simple steps
+              </span>
+              : show up, build, launch.
+              <span className="ml-0.5 inline-block h-5 w-[2px] translate-y-1 animate-blink bg-primary" />
+            </p>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 /* ============================================================
    Features bento
    ============================================================ */
 function Features() {
   return (
-    <section id="product" className="relative border-b border-hairline">
+    <section id="product" className="relative bg-white">
       <div className="mx-auto max-w-7xl px-5 py-24 md:py-32">
         <SectionHeader
-          eyebrow="01 — What it actually edits"
+          center
+          eyebrow="What it edits"
+          tone="pink"
           title={
             <>
-              Every move a top creator-editor makes.{" "}
-              <span className="text-muted-foreground">On your footage, in one pass.</span>
+              Every move a top editor makes.{" "}
+              <span className="text-brand">On your footage, in one pass.</span>
             </>
           }
-          subtitle="Cut. Zoom. Caption. Graphics. SFX. Music. One pass."
+          subtitle="Cut. Zoom. Caption. Graphics. Sound effects. Music. All planned from your words, all editable."
         />
 
-        <div className="mt-14 grid grid-cols-1 gap-3 md:grid-cols-6">
-          {/* Big card — word-by-word captions */}
-          <BentoCard className="md:col-span-4 md:row-span-2">
-            <div className="flex h-full flex-col justify-between">
+        <div className="mt-16 grid grid-cols-1 gap-5 md:grid-cols-6">
+          {/* Word-by-word captions */}
+          <BentoCard className="md:col-span-4 md:row-span-2" tone="orange">
+            <div className="flex h-full flex-col gap-8">
               <div>
-                <FeatureBadge icon={Type}>Word-by-word captions</FeatureBadge>
-                <h3 className="mt-6 max-w-md font-display text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-                  Frame-accurate, pop-on captions in your brand type. Emphasis words highlighted
+                <FeatureBadge icon={Type} tone="orange">
+                  Word-by-word captions
+                </FeatureBadge>
+                <h3 className="mt-5 max-w-md font-heading text-2xl font-bold tracking-tight text-foreground md:text-[30px] md:leading-[1.15]">
+                  Frame-accurate, pop-on captions in your brand type. Key words highlighted
                   automatically.
                 </h3>
               </div>
-              {/* Visualization — animated caption strip */}
-              <div className="mt-8 rounded-md border border-hairline bg-black p-6 text-white">
-                <div className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-white/50">
-                  <span>Track · Captions</span>
-                  <span>00:04.20 → 00:04.62</span>
-                </div>
-                <div className="font-display text-2xl font-black leading-tight tracking-tight md:text-3xl">
-                  You&rsquo;re editing{" "}
-                  <span className="inline-block rounded-md bg-primary px-2 py-0.5 text-primary-foreground">
-                    YOUR OWN
-                  </span>{" "}
-                  content
-                  <span className="ml-1 inline-block h-6 w-[3px] translate-y-1 animate-blink bg-primary" />
-                </div>
-                <div className="mt-4 flex items-center gap-1">
-                  {["you're", "editing", "your", "own", "content"].map((w, i) => (
-                    <span
-                      key={w}
-                      className={
-                        "rounded px-1.5 py-0.5 font-mono text-[9px] " +
-                        (i === 3
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-white/10 text-white/70")
-                      }
-                    >
-                      {w}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              <CaptionDemo />
             </div>
           </BentoCard>
 
           {/* Zoom punches */}
-          <BentoCard className="md:col-span-2">
-            <FeatureBadge icon={Zap}>Zoom punches on emphasis</FeatureBadge>
-            <h3 className="mt-5 font-display text-lg font-semibold tracking-tight text-foreground">
+          <BentoCard className="md:col-span-2" tone="pink">
+            <FeatureBadge icon={Zap} tone="pink">
+              Zoom punches
+            </FeatureBadge>
+            <h3 className="mt-4 font-heading text-lg font-bold tracking-tight text-foreground">
               Punch-ins on the words that matter, eased back out.
             </h3>
-            <div className="mt-5 relative aspect-video overflow-hidden rounded-md border border-hairline bg-black">
-              <div className="absolute inset-0 bg-[radial-gradient(300px_200px_at_50%_40%,rgba(255,255,255,0.08),transparent_60%),linear-gradient(180deg,#0a0a0a,#1a1a20)]" />
-              <div className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/20" />
-              <div className="absolute inset-6 rounded border border-primary/70">
-                <div className="absolute -left-1 -top-1 h-2 w-2 border-l-2 border-t-2 border-primary" />
-                <div className="absolute -right-1 -top-1 h-2 w-2 border-r-2 border-t-2 border-primary" />
-                <div className="absolute -bottom-1 -left-1 h-2 w-2 border-b-2 border-l-2 border-primary" />
-                <div className="absolute -bottom-1 -right-1 h-2 w-2 border-b-2 border-r-2 border-primary" />
-              </div>
-              <span className="absolute bottom-2 right-2 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest text-primary-foreground">
-                zoom 1.4×
+            <div className="relative mt-5 aspect-video overflow-hidden rounded-xl">
+              <img
+                src={creatorPortraitGraded}
+                alt=""
+                loading="lazy"
+                className="absolute inset-0 h-full w-full scale-110 object-cover transition-transform duration-700 group-hover:scale-[1.35]"
+              />
+              <div className="absolute inset-5 rounded-lg border-2 border-white/80" />
+              <span className="absolute bottom-2 right-2 rounded-md bg-pink-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                Zoom 1.4×
               </span>
             </div>
           </BentoCard>
 
           {/* AI story scenes */}
-          <BentoCard className="md:col-span-2">
-            <FeatureBadge icon={Film}>AI story scenes</FeatureBadge>
-            <h3 className="mt-5 font-display text-lg font-semibold tracking-tight text-foreground">
-              Tell a story and each beat gets its own cinematic picture, flown through in 3D.
+          <BentoCard className="md:col-span-2" tone="purple">
+            <FeatureBadge icon={Film} tone="purple">
+              AI story scenes
+            </FeatureBadge>
+            <h3 className="mt-4 font-heading text-lg font-bold tracking-tight text-foreground">
+              Tell a story and each beat gets its own cinematic picture.
             </h3>
             <div className="mt-5 grid grid-cols-3 gap-1.5">
-              {[
-                { img: editingDesk, kw: "editor" },
-                { img: btsStudio, kw: "studio" },
-                { img: phoneShort, kw: "reels" },
-              ].map((c, i) => (
+              {[editingDesk, btsStudio, phoneShort].map((img, i) => (
                 <div
                   key={i}
-                  className="relative aspect-video overflow-hidden rounded-sm border border-hairline"
+                  className="aspect-[3/4] overflow-hidden rounded-lg transition-transform duration-500 group-hover:-translate-y-1"
+                  style={{ transitionDelay: `${i * 60}ms` }}
                 >
-                  <img src={c.img} alt="" loading="lazy" className="h-full w-full object-cover" />
-                  <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 font-mono text-[8px] text-white backdrop-blur">
-                    kw · {c.kw}
-                  </span>
+                  <img src={img} alt="" loading="lazy" className="h-full w-full object-cover" />
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Made by AI in one cinematic style, or use your own pictures.
-            </p>
+            <p className="mt-3 text-[13px] text-ink-soft">Made by AI, or use your own pictures.</p>
           </BentoCard>
 
           {/* SFX */}
-          <BentoCard className="md:col-span-2">
-            <FeatureBadge icon={Volume2}>SFX on the punches</FeatureBadge>
-            <h3 className="mt-5 font-display text-lg font-semibold tracking-tight text-foreground">
+          <BentoCard className="md:col-span-2" tone="sky">
+            <FeatureBadge icon={Volume2} tone="sky">
+              Sound effects
+            </FeatureBadge>
+            <h3 className="mt-4 font-heading text-lg font-bold tracking-tight text-foreground">
               Whooshes, clicks, risers and hits, placed on every graphic.
             </h3>
-            <div className="mt-5 flex h-10 items-center gap-[3px]">
+            <div className="mt-5 flex h-12 items-center gap-[3px]">
               {Array.from({ length: 40 }).map((_, i) => (
                 <span
                   key={i}
                   className={
-                    "block w-full animate-waveform " +
-                    (i % 8 === 3 ? "bg-primary" : "bg-foreground/40")
+                    "block w-full animate-waveform rounded-full " +
+                    (i % 8 === 3 ? "bg-sky-500" : "bg-sky-300")
                   }
                   style={{
                     height: `${+(20 + Math.abs(Math.sin(i * 0.4)) * 80).toFixed(2)}%`,
@@ -819,171 +1019,114 @@ function Features() {
                 />
               ))}
             </div>
-            <div className="mt-3 flex items-center gap-2 font-mono text-[10px] text-muted-foreground">
-              <span className="rounded border border-hairline bg-surface px-1.5 py-0.5">
-                whoosh
-              </span>
-              <span className="rounded border border-hairline bg-surface px-1.5 py-0.5">
-                impact
-              </span>
-              <span className="rounded border border-hairline bg-surface px-1.5 py-0.5">sub</span>
+            <div className="mt-3 flex items-center gap-1.5 text-[11px] font-medium">
+              {["whoosh", "impact", "sub"].map((t) => (
+                <span key={t} className={"rounded-full px-2 py-0.5 " + TONES.sky.chip}>
+                  {t}
+                </span>
+              ))}
             </div>
           </BentoCard>
 
           {/* Music ducking */}
-          <BentoCard className="md:col-span-2">
-            <FeatureBadge icon={Music2}>Background music that ducks</FeatureBadge>
-            <h3 className="mt-5 font-display text-lg font-semibold tracking-tight text-foreground">
+          <BentoCard className="md:col-span-2" tone="emerald">
+            <FeatureBadge icon={Music2} tone="emerald">
+              Music that ducks
+            </FeatureBadge>
+            <h3 className="mt-4 font-heading text-lg font-bold tracking-tight text-foreground">
               A music bed for each chapter, dipped under your voice.
             </h3>
-            <div className="mt-5 relative flex h-10 items-end gap-[2px]">
+            <div className="relative mt-5 flex h-12 items-end gap-[2px]">
               {Array.from({ length: 32 }).map((_, i) => {
                 const ducked = i > 8 && i < 24;
                 const h = Math.round(20 + Math.abs(Math.sin(i * 0.6)) * 70);
                 return (
                   <span
                     key={i}
-                    className="block w-full origin-bottom rounded-sm bg-foreground/60"
+                    className="block w-full origin-bottom rounded-sm bg-emerald-400"
                     style={{
                       height: `${ducked ? Math.round(h * 0.3) : h}%`,
-                      opacity: ducked ? 0.35 : 1,
+                      opacity: ducked ? 0.45 : 1,
                     }}
                   />
                 );
               })}
-              <span className="pointer-events-none absolute left-[25%] right-[25%] top-0 h-full rounded-sm border border-dashed border-white/10" />
-              <span className="absolute left-1/2 top-1 -translate-x-1/2 rounded-sm bg-primary px-1 font-mono text-[8px] uppercase tracking-widest text-primary-foreground">
-                VO
+              <span className="absolute left-1/2 top-0 -translate-x-1/2 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                Your voice
               </span>
             </div>
           </BentoCard>
 
           {/* Script-aware */}
-          <BentoCard className="md:col-span-2">
-            <FeatureBadge icon={FileText}>Script-aware edits</FeatureBadge>
-            <h3 className="mt-5 font-display text-lg font-semibold tracking-tight text-foreground">
-              Paste your script — or don&rsquo;t. Either works.
+          <BentoCard className="md:col-span-2" tone="amber">
+            <FeatureBadge icon={FileText} tone="amber">
+              Script-aware
+            </FeatureBadge>
+            <h3 className="mt-4 font-heading text-lg font-bold tracking-tight text-foreground">
+              Paste your script, or don&rsquo;t. Either works.
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">
               With a script, the AI plans from the lines you wrote. Without one, it works from your
               words.
             </p>
-            <div className="mt-5 rounded border border-hairline bg-surface px-3 py-2 font-mono text-[10px] leading-relaxed text-muted-foreground">
-              <span className="text-foreground">// beat 03</span>
-              <br />
-              <span className="rounded bg-white/[0.06] px-1 text-primary">[ZOOM]</span> &ldquo;your
-              own content&rdquo;
-              <br />
-              <span className="rounded bg-white/[0.06] px-1 text-primary">[KEY LINE]</span>{" "}
-              &ldquo;editing your own content&rdquo;
-            </div>
           </BentoCard>
 
-          {/* Multi-clip auto-sequencing */}
-          <BentoCard className="md:col-span-6">
+          {/* Motion graphics on your words */}
+          <BentoCard className="md:col-span-6" tone="purple">
             <div className="grid gap-8 md:grid-cols-[1.1fr_1fr] md:items-center">
               <div>
-                <FeatureBadge icon={Layers}>Motion graphics on your words</FeatureBadge>
-                <h3 className="mt-5 max-w-lg font-display text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-                  Say a number, it counts up. Name three things, they stack. Every graphic lands on
-                  the word that triggers it.
+                <FeatureBadge icon={Layers} tone="purple">
+                  Motion graphics on your words
+                </FeatureBadge>
+                <h3 className="mt-5 max-w-lg font-heading text-2xl font-bold tracking-tight text-foreground md:text-[30px] md:leading-[1.15]">
+                  Say a number, it counts up. Name three things, they stack.
                 </h3>
-                <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ink-soft">
                   The AI reads your transcript and plans key lines, numbers, lists, steps, loops,
                   comparisons, chapters, story scenes and calls to action, some drawn behind you.
-                  Pick a glass or paper look, then move, retype or delete any graphic on its own
-                  track.
+                  Then move, retype or delete any graphic on its own track.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                  <span className="rounded border border-hairline bg-surface px-2 py-1">
-                    Word-timed
-                  </span>
-                  <span className="rounded border border-hairline bg-surface px-2 py-1">
-                    Behind the speaker
-                  </span>
-                  <span className="rounded border border-hairline bg-surface px-2 py-1">
-                    Glass or paper look
-                  </span>
-                  <span className="rounded border border-hairline bg-surface px-2 py-1">
-                    Fully editable
-                  </span>
+                <div className="mt-5 flex flex-wrap gap-2 text-[12px] font-medium">
+                  {[
+                    ["Word-timed", "orange"],
+                    ["Behind the speaker", "pink"],
+                    ["Glass or paper look", "purple"],
+                    ["Fully editable", "sky"],
+                  ].map(([t, tone]) => (
+                    <span key={t} className={"rounded-full px-3 py-1 " + TONES[tone as Tone].chip}>
+                      {t}
+                    </span>
+                  ))}
                 </div>
               </div>
 
-              {/* Visualization — clip bin → ordered sequence */}
-              <div className="rounded-md border border-hairline bg-surface p-4">
-                <div className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                  <span>Bin · 6 clips uploaded</span>
-                  <span>your order</span>
+              {/* A few graphics as they'd appear */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-[#0d0d14] p-5 text-white shadow-lg">
+                  <div className="text-[11px] font-medium text-white/50">Number</div>
+                  <CountUp
+                    to={10000}
+                    className="mt-1 font-heading text-[34px] font-extrabold tracking-tight"
+                  />
+                  <div className="text-[12px] text-white/60">subscribers in a year</div>
                 </div>
-                <div className="grid grid-cols-6 gap-1.5">
-                  {[
-                    { img: creatorPortrait, l: "TK_04" },
-                    { img: btsStudio, l: "BRL_02" },
-                    { img: creatorPortrait, l: "TK_01" },
-                    { img: editingDesk, l: "BRL_01" },
-                    { img: creatorPortrait, l: "TK_02" },
-                    { img: phoneShort, l: "TK_03" },
-                  ].map((c) => (
-                    <div
-                      key={c.l}
-                      className="relative aspect-video overflow-hidden rounded-sm border border-hairline"
-                    >
-                      <img
-                        src={c.img}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                      <span className="absolute bottom-0.5 left-0.5 rounded bg-black/60 px-1 font-mono text-[7px] text-white">
-                        {c.l}
-                      </span>
-                    </div>
-                  ))}
+                <div className="rounded-2xl bg-white p-5 shadow-lg ring-1 ring-hairline">
+                  <div className="text-[11px] font-medium text-muted-foreground">List</div>
+                  <ol className="mt-2 space-y-1.5 text-[14px] font-semibold text-foreground">
+                    {["Show up", "Build", "Launch"].map((t, i) => (
+                      <li key={t} className="flex items-center gap-2">
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-brand text-[10px] font-bold text-white">
+                          {i + 1}
+                        </span>
+                        {t}
+                      </li>
+                    ))}
+                  </ol>
                 </div>
-
-                <div className="my-4 flex items-center justify-center gap-2 font-mono text-[9px] uppercase tracking-widest text-muted-foreground">
-                  <span className="h-px flex-1 bg-hairline" />
-                  On your timeline
-                  <ArrowRight className="h-3 w-3" />
-                  <span className="h-px flex-1 bg-hairline" />
-                </div>
-
-                <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                  <span>Sequence · V1 (A-roll)</span>
-                  <span>00:58</span>
-                </div>
-                <div className="flex h-9 items-stretch gap-[2px] rounded border border-hairline bg-background p-1">
-                  {[
-                    { c: "bg-foreground/85", w: "w-[22%]", l: "TK_01" },
-                    { c: "bg-foreground/85", w: "w-[18%]", l: "TK_04" },
-                    { c: "bg-foreground/85", w: "w-[26%]", l: "TK_02" },
-                    { c: "bg-foreground/85", w: "w-[34%]", l: "TK_03" },
-                  ].map((s) => (
-                    <div
-                      key={s.l}
-                      className={
-                        "relative flex items-center justify-center rounded-sm " + s.c + " " + s.w
-                      }
-                    >
-                      <span className="font-mono text-[8px] uppercase tracking-widest text-background">
-                        {s.l}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-1.5 mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                  <span>V2 (B-roll · on top)</span>
-                </div>
-                <div className="relative flex h-6 items-stretch gap-[2px] rounded border border-hairline bg-background p-1">
-                  <div className="w-[22%]" />
-                  <div className="flex w-[18%] items-center justify-center rounded-sm bg-primary/80 font-mono text-[8px] uppercase tracking-widest text-primary-foreground">
-                    BRL_01
-                  </div>
-                  <div className="w-[26%]" />
-                  <div className="flex w-[34%] items-center justify-center rounded-sm bg-primary/80 font-mono text-[8px] uppercase tracking-widest text-primary-foreground">
-                    BRL_02
+                <div className="col-span-2 rounded-2xl bg-brand p-5 text-white shadow-lg">
+                  <div className="text-[11px] font-medium text-white/75">Key line</div>
+                  <div className="mt-1 font-heading text-[22px] font-extrabold leading-tight tracking-tight">
+                    &ldquo;Most people quit right before it works.&rdquo;
                   </div>
                 </div>
               </div>
@@ -992,141 +1135,116 @@ function Features() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** A video frame whose caption lights up word by word, like the real export. */
+function CaptionDemo() {
+  const words = ["You're", "editing", "YOUR", "OWN", "content"];
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setActive((a) => (a + 1) % (words.length + 2)), 650);
+    return () => clearInterval(id);
+  }, [words.length]);
+  return (
+    <div className="relative min-h-[320px] flex-1 overflow-hidden rounded-2xl bg-black shadow-[0_30px_60px_-30px_rgba(19,19,31,0.6)]">
+      <img
+        src={creatorPortraitGraded}
+        alt=""
+        loading="lazy"
+        className="absolute inset-0 h-full w-full object-cover object-[50%_25%] transition-transform duration-700 group-hover:scale-105"
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/75" />
+      <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-black/50 px-3 py-1 text-[11px] font-medium text-white/85 backdrop-blur">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
+        Captions track · 00:04.20
+      </div>
+      <div className="absolute inset-x-6 bottom-8 flex flex-wrap justify-center gap-x-2.5 gap-y-1 text-center font-heading text-[28px] font-extrabold uppercase leading-tight tracking-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.6)] md:text-[40px]">
+        {words.map((w, i) => {
+          const key = i === 2 || i === 3;
+          const shown = i <= active;
+          return (
+            <span
+              key={w}
+              className={
+                "inline-block rounded-lg px-1.5 transition-all duration-300 " +
+                (shown
+                  ? "translate-y-0 scale-100 opacity-100 "
+                  : "translate-y-2 scale-90 opacity-0 ") +
+                (key && shown ? "-rotate-2 bg-primary" : "")
+              }
+            >
+              {w}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Counts up to a number once it scrolls into view. */
+function CountUp({ to, className }: { to: number; className?: string }) {
+  const { ref, shown } = useReveal<HTMLDivElement>();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!shown) return;
+    let raf = 0;
+    const start = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - start) / 1400);
+      setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [shown, to]);
+  return (
+    <div ref={ref} className={"tabular-nums " + (className ?? "")}>
+      {n.toLocaleString("en-US")}
+    </div>
   );
 }
 
 function BentoCard({
   children,
   className = "",
+  tone,
 }: {
   children: React.ReactNode;
   className?: string;
+  tone: Tone;
 }) {
   return (
-    <div
-      className={
-        "group relative flex flex-col rounded-xl border border-hairline bg-background p-6 transition-all hover:border-foreground/20 hover:shadow-[0_10px_40px_-20px_rgba(0,0,0,0.15)] md:p-7 " +
-        className
-      }
-    >
-      {children}
-    </div>
+    <Reveal className={className}>
+      <div
+        className={
+          "lift group relative flex h-full flex-col overflow-hidden rounded-3xl border border-hairline p-6 md:p-8 " +
+          TONES[tone].soft
+        }
+      >
+        {children}
+      </div>
+    </Reveal>
   );
 }
 
 function FeatureBadge({
   icon: Icon,
+  tone,
   children,
 }: {
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  tone: Tone;
   children: React.ReactNode;
 }) {
   return (
-    <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-      <span className="grid h-6 w-6 place-items-center rounded-md border border-hairline bg-surface">
-        <Icon className="h-3 w-3 text-foreground" strokeWidth={1.8} />
+    <div className="inline-flex items-center gap-2.5 text-[13px] font-semibold text-foreground">
+      <span className={"grid h-8 w-8 place-items-center rounded-xl " + TONES[tone].tile}>
+        <Icon className="h-4 w-4" strokeWidth={2} />
       </span>
       {children}
     </div>
-  );
-}
-
-/* ============================================================
-   Workflow
-   ============================================================ */
-function Workflow() {
-  const { ref, shown } = useReveal<HTMLDivElement>();
-  const steps = [
-    {
-      k: "01",
-      title: "Upload your take",
-      body: "One talking-head video, or several clips. Paste your script if you have one; it is optional. Pick a look, or let the template pick it.",
-      detail: "MP4 · MOV · WebM · 9:16 · 1:1 · 16:9",
-    },
-    {
-      k: "02",
-      title: "Stuccord makes the edit",
-      body: "It transcribes you, plans motion graphics on your words, makes story scenes with AI, adds captions, zooms, sound effects and music, cleans up your voice and masters the sound. You watch it happen.",
-      detail: "Automatic · no editing skills needed",
-    },
-    {
-      k: "03",
-      title: "Download, or make it yours",
-      body: "Get the finished MP4 straight away. Or change the look, redo the graphics, or open the editor and move, retype or delete anything the AI did.",
-      detail: "MP4 · 1080p",
-    },
-  ];
-
-  return (
-    <section id="workflow" className="relative overflow-hidden border-b border-hairline bg-surface">
-      <div className="mx-auto max-w-7xl px-5 py-24 md:py-32">
-        <SectionHeader
-          eyebrow="02 — How it works"
-          title={
-            <>
-              Three steps. <span className="text-muted-foreground">You only do the first.</span>
-            </>
-          }
-        />
-
-        {/* Prompt bar */}
-        <div className="mt-12">
-          <div className="rounded-xl border border-hairline bg-background p-2 shadow-[0_1px_0_0_rgba(0,0,0,0.02)]">
-            <div className="flex items-center gap-2 border-b border-hairline px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-              <Sparkles className="h-3 w-3 text-primary" />
-              Your script (optional)
-              <span className="ml-auto">What the AI picks out</span>
-            </div>
-            <div className="p-4">
-              <div className="font-mono text-sm leading-relaxed text-foreground">
-                Most people{" "}
-                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-primary">
-                  quit right before it works
-                </span>
-                . I went from zero to{" "}
-                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-primary">
-                  10,000 subscribers
-                </span>{" "}
-                in a year with{" "}
-                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-primary">
-                  three simple steps
-                </span>
-                : show up, build, launch.
-                <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-blink bg-foreground" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div
-          ref={ref}
-          className={"mt-8 grid gap-3 md:grid-cols-3 " + (shown ? "animate-fade-up" : "opacity-0")}
-        >
-          {steps.map((s, i) => (
-            <div
-              key={s.k}
-              className="group relative flex flex-col rounded-xl border border-hairline bg-background p-6"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-                  {s.k}
-                </span>
-                {i < steps.length - 1 && (
-                  <ArrowRight className="hidden h-3.5 w-3.5 text-muted-foreground md:block" />
-                )}
-              </div>
-              <h3 className="mt-6 font-display text-lg font-semibold tracking-tight text-foreground">
-                {s.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
-              <div className="mt-6 rounded border border-hairline bg-surface px-2.5 py-1.5 font-mono text-[10px] text-muted-foreground">
-                {s.detail}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -1153,204 +1271,204 @@ function StudioSound() {
     6, 10, 16, 24, 30, 22, 14, 26, 34, 28, 18, 12, 20, 30, 36, 26, 16, 10, 22, 28, 18, 12, 8, 14,
   ];
   return (
-    <section id="sound" className="relative overflow-hidden border-b border-hairline">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-24 md:grid-cols-2 md:py-32">
-        <div>
-          <SectionEyebrow>Studio sound</SectionEyebrow>
-          <h2 className="mt-4 text-balance font-display text-4xl font-bold leading-[1.02] tracking-tight text-foreground md:text-5xl">
+    <section
+      id="sound"
+      className="relative overflow-hidden bg-gradient-to-b from-purple-50/70 to-white"
+    >
+      <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 md:grid-cols-2 md:py-32">
+        <Reveal>
+          <Eyebrow tone="purple">Studio sound</Eyebrow>
+          <h2 className="mt-5 text-balance font-heading text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-[52px]">
             Sounds like it came from a studio.{" "}
-            <span className="text-muted-foreground">Because it went through one.</span>
+            <span className="text-brand">Because it went through one.</span>
           </h2>
-          <ul className="mt-8 space-y-5">
+          <ul className="mt-9 space-y-6">
             {SOUND_POINTS.map((p) => (
-              <li key={p.title} className="flex gap-3">
-                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/[0.06] text-foreground/70">
-                  <Check className="h-3.5 w-3.5" />
+              <li key={p.title} className="flex gap-4">
+                <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-purple-100 text-purple-600">
+                  <Check className="h-4 w-4" strokeWidth={2.5} />
                 </span>
                 <div>
-                  <div className="text-[15px] font-semibold text-foreground">{p.title}</div>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
+                  <div className="text-[16px] font-semibold text-foreground">{p.title}</div>
+                  <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">{p.body}</p>
                 </div>
               </li>
             ))}
           </ul>
-        </div>
-        <div className="rounded-2xl border border-hairline bg-surface p-5 shadow-2xl">
-          {[
-            { name: "Voice", hint: "cleaned · levelled", scale: 1, tone: "bg-primary" },
-            {
-              name: "Music",
-              hint: "under the voice · ducks",
-              scale: 0.35,
-              tone: "from-primary/40 to-primary/20",
-            },
-            {
-              name: "Sound effects",
-              hint: "on the graphics",
-              scale: 0.5,
-              tone: "from-primary-glow/70 to-primary/30",
-            },
-          ].map((t) => (
-            <div key={t.name} className="border-b border-hairline py-4 last:border-0">
-              <div className="flex items-center justify-between text-[13px]">
-                <span className="font-medium text-foreground">{t.name}</span>
-                <span className="text-muted-foreground">{t.hint}</span>
+        </Reveal>
+        <Reveal delay={150}>
+          <div className="rounded-3xl border border-hairline bg-white p-6 shadow-[0_40px_80px_-40px_rgba(91,52,200,0.35)]">
+            {[
+              {
+                name: "Voice",
+                hint: "Cleaned · levelled",
+                scale: 1,
+                tone: "from-orange-500 to-pink-500",
+              },
+              {
+                name: "Music",
+                hint: "Under the voice · ducks",
+                scale: 0.35,
+                tone: "from-emerald-400 to-emerald-300",
+              },
+              {
+                name: "Sound effects",
+                hint: "On the graphics",
+                scale: 0.5,
+                tone: "from-purple-500 to-sky-400",
+              },
+            ].map((t) => (
+              <div key={t.name} className="border-b border-hairline py-4 first:pt-1 last:border-0">
+                <div className="flex items-center justify-between text-[14px]">
+                  <span className="font-semibold text-foreground">{t.name}</span>
+                  <span className="text-muted-foreground">{t.hint}</span>
+                </div>
+                <div className="mt-3 flex h-10 items-center gap-[3px]">
+                  {bars.map((h, i) => (
+                    <span
+                      key={i}
+                      className={"w-full animate-waveform rounded-full bg-gradient-to-t " + t.tone}
+                      style={{
+                        height: `${Math.max(3, h * t.scale)}px`,
+                        animationDelay: `${(i % 12) * 0.09}s`,
+                      }}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="mt-3 flex h-10 items-center gap-[3px]">
-                {bars.map((h, i) => (
-                  <span
-                    key={i}
-                    className={"w-full rounded-full bg-gradient-to-t " + t.tone}
-                    style={{ height: `${Math.max(3, h * t.scale)}px` }}
-                  />
-                ))}
-              </div>
+            ))}
+            <div className="mt-2 flex items-center justify-between rounded-2xl bg-surface px-4 py-3 text-[13px]">
+              <span className="text-muted-foreground">Master</span>
+              <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                Mastered for TikTok, Reels and YouTube
+              </span>
             </div>
-          ))}
-          <div className="mt-2 flex items-center justify-between rounded-lg bg-background px-3 py-2.5 text-[12px]">
-            <span className="text-muted-foreground">Master</span>
-            <span className="font-medium text-foreground">
-              Mastered for TikTok, Reels and YouTube
-            </span>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
 }
 
 /* ============================================================
-   Before / after — the money shot
+   Before / after
    ============================================================ */
 function Compare() {
   const [pos, setPos] = useState(52);
+  const diffs: [string, string, Tone][] = [
+    ["Colour", "Corrected, then the Motion Explainer grade", "orange"],
+    ["Cut", "Pauses trimmed", "pink"],
+    ["Zoom", "1.4× punch on \u201cMORE\u201d", "purple"],
+    ["Caption", "Word by word, brand yellow", "amber"],
+    ["Graphic", "Key line on \u201cPost MORE\u201d", "sky"],
+    ["Sound", "3 whooshes, 1 impact, 1 sub", "emerald"],
+    ["Music", "A music bed, dipped under your voice", "pink"],
+  ];
   return (
-    <section id="compare" className="border-b border-hairline">
+    <section id="compare" className="bg-white">
       <div className="mx-auto max-w-7xl px-5 py-24 md:py-32">
         <SectionHeader
-          eyebrow="03 — Before / after"
+          center
+          eyebrow="Before / after"
+          tone="sky"
           title={
             <>
-              Same take. <span className="text-muted-foreground">Very different post.</span>
+              Same take. <span className="text-brand">Very different post.</span>
             </>
           }
-          subtitle="Drag the handle. Left is the frame as shot. Right is the same frame through Stuccord’s colour correction and Motion Explainer grade, with the zoom, graphics, captions and sound it adds."
+          subtitle="Drag the handle. Left is the frame as shot. Right is the same frame through Stuccord's colour correction and grade, with the zoom, graphics, captions and sound it adds."
         />
 
-        <div className="mt-14 grid gap-6 md:grid-cols-[1fr_320px] md:items-center">
-          {/* Slider */}
-          <div className="relative aspect-video overflow-hidden rounded-xl border border-hairline bg-black">
-            {/* RAW side (base): the frame as shot, untouched */}
-            <img
-              src={creatorPortrait}
-              alt=""
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <div className="absolute left-4 top-4 rounded border border-white/20 bg-black/50 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-white/80 backdrop-blur">
-              RAW · your take
-            </div>
-
-            {/* EDITED side (clipped): the same frame through the renderer's real
-                colour correction and Motion Explainer grade (render-worker/colour.js
-                and LOOK_FINISH.glass), made with those filters, not CSS */}
-            <div
-              className="absolute inset-0 overflow-hidden"
-              style={{ clipPath: `inset(0 0 0 ${pos}%)` }}
-            >
+        <Reveal className="mt-14">
+          <div className="grid gap-6 md:grid-cols-[1fr_320px] md:items-center">
+            <div className="relative aspect-video overflow-hidden rounded-3xl bg-black shadow-[0_50px_100px_-40px_rgba(19,19,31,0.5)]">
               <img
-                src={creatorPortraitGraded}
+                src={creatorPortrait}
                 alt=""
                 loading="lazy"
                 className="absolute inset-0 h-full w-full object-cover"
               />
-
-              {/* Zoom marker */}
-              <div className="absolute inset-6 rounded border border-primary/70">
-                <div className="absolute -left-1 -top-1 h-2 w-2 border-l-2 border-t-2 border-primary" />
-                <div className="absolute -right-1 -top-1 h-2 w-2 border-r-2 border-t-2 border-primary" />
-                <div className="absolute -bottom-1 -left-1 h-2 w-2 border-b-2 border-l-2 border-primary" />
-                <div className="absolute -bottom-1 -right-1 h-2 w-2 border-b-2 border-r-2 border-primary" />
+              <div className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur">
+                Raw take
               </div>
 
-              {/* B-roll thumb — real photo */}
-              <div className="absolute left-4 top-[26%] w-20 overflow-hidden rounded-sm border border-white/30 shadow-lg">
+              {/* Edited side: the same frame through the renderer's real colour
+                  correction and Motion Explainer grade (render-worker/colour.js). */}
+              <div
+                className="absolute inset-0 overflow-hidden"
+                style={{ clipPath: `inset(0 0 0 ${pos}%)` }}
+              >
                 <img
-                  src={editingDesk}
+                  src={creatorPortraitGraded}
                   alt=""
                   loading="lazy"
-                  className="aspect-video w-full object-cover"
+                  className="absolute inset-0 h-full w-full object-cover"
                 />
-              </div>
-
-              {/* Caption */}
-              <div className="absolute inset-x-6 bottom-8 text-center">
-                <div className="font-display text-2xl font-black leading-[1.05] tracking-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.7)] md:text-3xl">
-                  Post{" "}
-                  <span className="inline-block -rotate-1 rounded-md bg-primary px-2 py-0.5 text-primary-foreground">
-                    MORE
-                  </span>{" "}
-                  isn&rsquo;t the answer
+                <div className="absolute left-4 top-[26%] w-24 overflow-hidden rounded-lg border-2 border-white shadow-lg">
+                  <img
+                    src={editingDesk}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-video w-full object-cover"
+                  />
+                </div>
+                <div className="absolute inset-x-6 bottom-8 text-center">
+                  <div className="font-heading text-2xl font-extrabold leading-[1.05] tracking-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.7)] md:text-4xl">
+                    Post{" "}
+                    <span className="inline-block -rotate-2 rounded-lg bg-primary px-2 py-0.5 text-white">
+                      MORE
+                    </span>{" "}
+                    isn&rsquo;t the answer
+                  </div>
+                </div>
+                <div className="absolute right-4 top-4 rounded-full bg-brand px-3 py-1 text-[12px] font-semibold text-white">
+                  Edited by Stuccord
                 </div>
               </div>
 
-              {/* SFX chip */}
-              <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full border border-white/25 bg-black/50 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest text-white/80 backdrop-blur">
-                <Volume2 className="h-2.5 w-2.5 text-primary" />
-                whoosh
-              </div>
-
-              <div className="absolute right-4 top-4 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-primary-foreground">
-                Stuccord · edited
-              </div>
-            </div>
-
-            {/* Handle */}
-            <div
-              className="absolute inset-y-0 w-px bg-primary shadow-[0_0_16px_2px_rgba(255,255,255,0.25)]"
-              style={{ left: `${pos}%` }}
-            >
-              <div className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-background text-foreground shadow-lg">
-                <span className="text-[10px] font-semibold">↔</span>
-              </div>
-            </div>
-            <input
-              type="range"
-              min={5}
-              max={95}
-              value={pos}
-              onChange={(e) => setPos(Number(e.target.value))}
-              aria-label="Reveal edited version"
-              className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
-            />
-          </div>
-
-          {/* Diff list */}
-          <div className="space-y-2">
-            <div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-              What AI added, right side
-            </div>
-            {[
-              ["Colour", "Corrected, then the Motion Explainer grade"],
-              ["Cut", "Pauses trimmed"],
-              ["Zoom", "1.4× punch on \u201cMORE\u201d"],
-              ["Caption", "Word-by-word · Anton · brand yellow"],
-              ["Graphic", "Key line on \u201cPost MORE\u201d"],
-              ["SFX", "3 whooshes, 1 impact, 1 sub"],
-              ["Music", "A music bed, dipped under your voice"],
-            ].map(([tag, v]) => (
               <div
-                key={tag}
-                className="flex items-start gap-2.5 rounded-lg border border-hairline bg-background p-3"
+                className="absolute inset-y-0 w-[3px] -translate-x-1/2 bg-white"
+                style={{ left: `${pos}%` }}
               >
-                <span className="mt-0.5 rounded-sm bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest text-primary">
-                  {tag}
-                </span>
-                <span className="text-[13px] text-foreground">{v}</span>
+                <div className="absolute left-1/2 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-foreground shadow-xl">
+                  <span className="text-[14px] font-bold">↔</span>
+                </div>
               </div>
-            ))}
+              <input
+                type="range"
+                min={5}
+                max={95}
+                value={pos}
+                onChange={(e) => setPos(Number(e.target.value))}
+                aria-label="Reveal edited version"
+                className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="mb-2 text-[13px] font-semibold text-foreground">
+                What Stuccord added, right side
+              </div>
+              {diffs.map(([tag, v, tone]) => (
+                <div
+                  key={tag}
+                  className="flex items-center gap-3 rounded-2xl border border-hairline bg-white px-3.5 py-3 shadow-[0_1px_2px_rgba(19,19,31,0.04)] transition-transform hover:translate-x-1"
+                >
+                  <span
+                    className={
+                      "w-[68px] shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold " +
+                      TONES[tone].chip
+                    }
+                  >
+                    {tag}
+                  </span>
+                  <span className="text-[14px] text-foreground">{v}</span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -1375,87 +1493,80 @@ const PRICING = PLAN_IDS.map((id) => {
 
 function Pricing() {
   return (
-    <section id="pricing" className="border-b border-hairline bg-surface">
+    <section id="pricing" className="bg-surface">
       <div className="mx-auto max-w-7xl px-5 py-24 md:py-32">
         <SectionHeader
-          eyebrow="05 — Pricing"
+          center
+          eyebrow="Pricing"
+          tone="emerald"
           title={
             <>
-              Start free. <span className="text-muted-foreground">Upgrade when you post more.</span>
+              Start free. <span className="text-brand">Upgrade when you post more.</span>
             </>
           }
           subtitle="Every limit is shown up front. Cancel any time; payments and invoices are handled by Paddle."
         />
 
-        <div className="mx-auto mt-14 grid max-w-6xl gap-3 md:grid-cols-3">
-          {PRICING.map((p) => (
-            <div
-              key={p.name}
-              className={
-                "relative flex flex-col rounded-xl border p-7 " +
-                (p.featured
-                  ? "border-white/10 bg-gradient-to-b from-primary/25 via-card to-card text-foreground shadow-[0_30px_80px_-30px_color-mix(in_oklab,var(--color-primary)_60%,transparent)]"
-                  : "border-hairline bg-card")
-              }
-            >
-              {p.featured && (
-                <span className="absolute right-6 top-6 rounded-full bg-primary px-2.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-widest text-primary-foreground">
-                  Popular
-                </span>
-              )}
+        <div className="mx-auto mt-16 grid max-w-6xl items-stretch gap-5 md:grid-cols-3">
+          {PRICING.map((p, i) => (
+            <Reveal key={p.name} delay={i * 100}>
               <div
                 className={
-                  "font-mono text-[11px] uppercase tracking-widest " +
-                  (p.featured ? "text-foreground/60" : "text-muted-foreground")
+                  "h-full rounded-[28px] " +
+                  (p.featured
+                    ? "border-brand shadow-[0_40px_80px_-30px_rgba(255,45,135,0.45)] md:-translate-y-3"
+                    : "")
                 }
               >
-                {p.name}
-              </div>
-              <div className="mt-5 flex items-baseline gap-1.5">
-                <span className="font-display text-5xl font-semibold tracking-tight">
-                  {p.price}
-                </span>
-                {p.price !== "$0" && (
-                  <span
+                <div
+                  className={
+                    "lift relative flex h-full flex-col rounded-[27px] bg-white p-8 " +
+                    (p.featured ? "" : "border border-hairline")
+                  }
+                >
+                  {p.featured && (
+                    <span className="absolute right-6 top-7 rounded-full bg-brand px-3 py-1 text-[11px] font-semibold text-white">
+                      Most popular
+                    </span>
+                  )}
+                  <div className="text-[15px] font-semibold text-foreground">{p.name}</div>
+                  <div className="mt-5 flex items-baseline gap-1.5">
+                    <span className="font-heading text-[52px] font-extrabold tracking-tight text-foreground">
+                      {p.price}
+                    </span>
+                    {p.price !== "$0" && (
+                      <span className="text-[15px] text-muted-foreground">/ month</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[15px] text-ink-soft">{p.tag}</p>
+                  <p className="mt-1 text-[13px] text-muted-foreground">{p.yearly}</p>
+
+                  <a
+                    href="/auth"
                     className={
-                      "text-sm " + (p.featured ? "text-foreground/60" : "text-muted-foreground")
+                      "group mt-7 inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-[15px] font-semibold transition-all hover:-translate-y-0.5 " +
+                      (p.featured
+                        ? "bg-primary text-white shadow-[0_12px_30px_-10px_rgba(255,90,31,0.7)]"
+                        : "border border-border bg-white text-foreground hover:bg-surface")
                     }
                   >
-                    / month
-                  </span>
-                )}
+                    {p.cta}
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </a>
+
+                  <ul className="mt-8 space-y-3 border-t border-hairline pt-7 text-[14px] text-foreground">
+                    {p.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2.5">
+                        <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-600">
+                          <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                        </span>
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-              <p
-                className={
-                  "mt-2 text-sm " + (p.featured ? "text-foreground/75" : "text-muted-foreground")
-                }
-              >
-                {p.tag}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">{p.yearly}</p>
-
-              <ul className="mt-8 space-y-3 text-sm">
-                {p.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={2.25} />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <a
-                href="/auth"
-                className={
-                  "group mt-10 inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-all hover:-translate-y-px " +
-                  (p.featured
-                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                    : "border border-hairline bg-background text-foreground hover:bg-surface")
-                }
-              >
-                {p.cta}
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-              </a>
-            </div>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -1500,48 +1611,77 @@ const FAQS = [
 function FAQ() {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="faq" className="border-b border-hairline">
+    <section id="faq" className="bg-white">
       <div className="mx-auto max-w-7xl px-5 py-24 md:py-32">
         <div className="grid gap-12 md:grid-cols-[1fr_1.4fr]">
-          <div>
-            <SectionEyebrow>06 — FAQ</SectionEyebrow>
-            <h2 className="mt-4 max-w-md text-balance font-display text-4xl font-semibold leading-[1.03] tracking-tight text-foreground md:text-5xl">
-              The stuff <br />
-              creators actually ask.
+          <Reveal>
+            <Eyebrow tone="amber">FAQ</Eyebrow>
+            <h2 className="mt-5 max-w-md text-balance font-heading text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-[52px]">
+              The things creators actually ask.
             </h2>
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Still on the fence? Start on the free plan: upload a raw take and
-              see the edit on your own footage.
+            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-ink-soft">
+              Still on the fence? Start on the free plan: upload a raw take and see the edit on your
+              own footage.
             </p>
             <a
               href="/auth"
-              className="group mt-6 inline-flex items-center gap-2 text-sm font-medium text-foreground"
+              className="group mt-7 inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-primary"
             >
               Try it on my footage
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </a>
-          </div>
+          </Reveal>
 
-          <div className="border-t border-hairline">
-            {FAQS.map((f, i) => (
-              <div key={f.q} className="border-b border-hairline">
-                <button
-                  onClick={() => setOpen(open === i ? null : i)}
-                  className="flex w-full items-center justify-between gap-6 py-5 text-left"
-                >
-                  <span className="text-[15px] font-medium text-foreground">{f.q}</span>
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-hairline text-muted-foreground">
-                    {open === i ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-                  </span>
-                </button>
-                {open === i && (
-                  <p className="animate-fade-in pb-6 pr-10 text-sm leading-relaxed text-muted-foreground">
-                    {f.a}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
+          <Reveal delay={120}>
+            <div className="space-y-3">
+              {FAQS.map((f, i) => {
+                const isOpen = open === i;
+                return (
+                  <div
+                    key={f.q}
+                    className={
+                      "rounded-2xl border transition-colors " +
+                      (isOpen
+                        ? "border-orange-200 bg-orange-50/60"
+                        : "border-hairline bg-white hover:bg-surface")
+                    }
+                  >
+                    <button
+                      onClick={() => setOpen(isOpen ? null : i)}
+                      aria-expanded={isOpen}
+                      className="flex w-full items-center justify-between gap-6 px-5 py-4 text-left"
+                    >
+                      <span className="text-[16px] font-semibold text-foreground">{f.q}</span>
+                      <span
+                        className={
+                          "grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors " +
+                          (isOpen ? "bg-primary text-white" : "bg-surface-2 text-foreground")
+                        }
+                      >
+                        {isOpen ? (
+                          <Minus className="h-3.5 w-3.5" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                    </button>
+                    <div
+                      className={
+                        "grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] " +
+                        (isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]")
+                      }
+                    >
+                      <div className="overflow-hidden">
+                        <p className="px-5 pb-5 pr-14 text-[15px] leading-relaxed text-ink-soft">
+                          {f.a}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Reveal>
         </div>
       </div>
     </section>
@@ -1549,70 +1689,64 @@ function FAQ() {
 }
 
 /* ============================================================
-   CTA
+   Final call to action
    ============================================================ */
 function CTA() {
   return (
-    <section id="cta" className="border-b border-hairline">
-      <div className="mx-auto max-w-7xl px-5 py-16 md:py-24">
-        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(135deg,oklch(0.32_0.14_290),oklch(0.17_0.03_280)_70%)] p-10 text-white md:p-16">
-          <div
-            className="pointer-events-none absolute inset-0 opacity-[0.06]"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)",
-              backgroundSize: "48px 48px",
-            }}
-          />
-          <div
-            className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full opacity-40 blur-3xl"
-            style={{
-              background: "radial-gradient(circle, rgba(255,255,255,0.25), transparent 60%)",
-            }}
-          />
-          <div className="relative grid gap-10 md:grid-cols-[1.4fr_1fr] md:items-end">
-            <div className="max-w-2xl">
-              <div className="font-mono text-[11px] uppercase tracking-widest text-white/50">
-                Free to start
-              </div>
-              <h2 className="mt-4 font-display text-4xl font-semibold leading-[1.02] tracking-tight md:text-6xl">
+    <section id="cta" className="bg-white">
+      <div className="mx-auto max-w-7xl px-5 pb-24">
+        <Reveal>
+          <div className="relative overflow-hidden rounded-[36px] bg-brand px-8 py-16 text-center text-white md:px-16 md:py-24">
+            <div aria-hidden className="pointer-events-none absolute inset-0">
+              <div className="absolute -left-20 -top-24 h-80 w-80 animate-blob-a rounded-full bg-white/25 blur-3xl" />
+              <div className="absolute -bottom-24 -right-10 h-96 w-96 animate-blob-b rounded-full bg-[#5ab8ff]/40 blur-3xl" />
+              <div
+                className="absolute inset-0 opacity-[0.12]"
+                style={{
+                  backgroundImage: "radial-gradient(rgba(255,255,255,0.9) 1px, transparent 1px)",
+                  backgroundSize: "22px 22px",
+                }}
+              />
+            </div>
+            <div className="relative mx-auto max-w-3xl">
+              <h2 className="font-heading text-[40px] font-extrabold leading-[1.02] tracking-tight md:text-[68px]">
                 Your next post is one upload away.
               </h2>
-              <p className="mt-5 max-w-lg text-white/70">
-                Drop a raw take. Get an edited, captioned short with motion graphics back in
-                minutes. No card needed.
+              <p className="mx-auto mt-5 max-w-xl text-[17px] text-white/85 md:text-[19px]">
+                Drop a raw take. Get an edited, captioned video with motion graphics back in
+                minutes.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
                 <a
                   href="/auth"
-                  className="group inline-flex items-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-px"
+                  className="group inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-4 text-[16px] font-semibold text-foreground shadow-xl transition-all hover:-translate-y-0.5"
                 >
-                  Upload footage
+                  Make my first video, free
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </a>
                 <a
                   href="#compare"
-                  className="inline-flex items-center gap-2 rounded-md border border-white/25 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/40 px-7 py-4 text-[16px] font-semibold text-white transition-colors hover:bg-white/10"
                 >
                   See before and after
                 </a>
               </div>
+              <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[14px] text-white/90">
+                {[
+                  "Free plan, no card needed",
+                  "MP4 exports in 1080p",
+                  "Your footage never trains AI",
+                  "Change anything before you export",
+                ].map((l) => (
+                  <li key={l} className="flex items-center gap-1.5">
+                    <Check className="h-4 w-4" strokeWidth={2.5} />
+                    {l}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="space-y-3 border-t border-white/15 pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
-              {[
-                "Free plan, no card needed",
-                "MP4 exports in 1080p",
-                "Your footage is never used to train AI",
-                "Edit every AI decision before you export",
-              ].map((l) => (
-                <li key={l} className="flex items-center gap-2.5 text-sm text-white/80">
-                  <Check className="h-4 w-4 text-primary" strokeWidth={2.5} />
-                  {l}
-                </li>
-              ))}
-            </ul>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -1623,17 +1757,17 @@ function CTA() {
    ============================================================ */
 function Footer() {
   return (
-    <footer className="bg-background">
+    <footer className="border-t border-hairline bg-surface">
       <div className="mx-auto max-w-7xl px-5 pt-16">
         <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
           <div>
-            <div className="flex items-center gap-2.5">
-              <LogoMark />
-              <span className="text-[15px] font-semibold tracking-tight text-foreground">
-                Stuccord
+            <div className="flex items-center gap-2">
+              <img src={logoDarkUrl} alt="" width={36} height={36} className="h-9 w-9" />
+              <span className="font-heading text-[17px] font-bold tracking-tight text-foreground">
+                Stuccord <span className="text-primary">Motion</span>
               </span>
             </div>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-ink-soft">
               An AI motion-graphics editor for the creator economy. Built by people who&rsquo;ve
               edited a lot of shorts at 2am.
             </p>
@@ -1658,10 +1792,8 @@ function Footer() {
             },
           ].map((c) => (
             <div key={c.title}>
-              <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                {c.title}
-              </div>
-              <ul className="mt-4 space-y-2 text-sm text-foreground">
+              <div className="text-[13px] font-semibold text-foreground">{c.title}</div>
+              <ul className="mt-4 space-y-2.5 text-[14px] text-ink-soft">
                 {c.links.map(([label, href]) => (
                   <li key={label}>
                     <a href={href} className="transition-colors hover:text-primary">
@@ -1675,14 +1807,14 @@ function Footer() {
         </div>
 
         <div className="mt-14 overflow-hidden">
-          <div className="select-none text-[18vw] font-display font-semibold leading-none tracking-[-0.05em] text-foreground/[0.06] md:text-[16vw]">
+          <div className="text-brand select-none font-heading text-[16.5vw] font-extrabold leading-[0.9] tracking-[-0.06em] opacity-[0.16] md:text-[15vw]">
             STUCCORD
           </div>
         </div>
 
-        <div className="flex flex-col justify-between gap-3 border-t border-hairline py-6 text-xs text-muted-foreground md:flex-row">
+        <div className="flex flex-col justify-between gap-3 border-t border-hairline py-6 text-[13px] text-muted-foreground md:flex-row">
           <span>© {new Date().getFullYear()} Stuccord. Your footage stays yours.</span>
-          <span className="font-mono">Beta</span>
+          <span>Beta</span>
         </div>
       </div>
     </footer>
@@ -1692,12 +1824,17 @@ function Footer() {
 /* ============================================================
    Section helpers
    ============================================================ */
-function SectionEyebrow({ children }: { children: React.ReactNode }) {
+function Eyebrow({ children, tone }: { children: React.ReactNode; tone: Tone }) {
   return (
-    <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-      <span className="h-px w-6 bg-foreground" />
+    <span
+      className={
+        "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold " +
+        TONES[tone].chip
+      }
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {children}
-    </div>
+    </span>
   );
 }
 
@@ -1705,23 +1842,31 @@ function SectionHeader({
   eyebrow,
   title,
   subtitle,
+  tone,
+  center = false,
 }: {
   eyebrow: string;
   title: React.ReactNode;
   subtitle?: string;
+  tone: Tone;
+  center?: boolean;
 }) {
   return (
-    <div className="max-w-3xl">
-      <SectionEyebrow>{eyebrow}</SectionEyebrow>
-      <h2 className="mt-4 text-balance font-display text-4xl font-semibold leading-[1.03] tracking-tight text-foreground md:text-5xl">
+    <Reveal className={center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>
+      <Eyebrow tone={tone}>{eyebrow}</Eyebrow>
+      <h2 className="mt-5 text-balance font-heading text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-[56px]">
         {title}
       </h2>
       {subtitle && (
-        <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
+        <p
+          className={
+            "mt-5 max-w-2xl text-[17px] leading-relaxed text-ink-soft " + (center ? "mx-auto" : "")
+          }
+        >
           {subtitle}
         </p>
       )}
-    </div>
+    </Reveal>
   );
 }
 
@@ -1729,13 +1874,13 @@ function SectionHeader({
    Page
    ============================================================ */
 function Landing() {
-  // Silence unused-import warnings for reserved icons kept for future sections.
-
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased">
+    <div className="theme-bright min-h-screen overflow-x-clip bg-white text-foreground antialiased">
       <Nav />
       <main>
         <Hero />
+        <FeedStrip />
+        <Stats />
         <Workflow />
         <Features />
         <StudioSound />

@@ -128,7 +128,7 @@ function AssetsPage() {
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clips or projects…"
-            className="w-full h-9 pl-8 pr-3 text-sm bg-card border border-border rounded-md focus:border-white/15 focus:outline-none" />
+            className="w-full h-9 pl-8 pr-3 text-sm bg-card border border-border rounded-md focus:border-primary/40 focus:outline-none" />
         </div>
       </div>
 
@@ -187,7 +187,7 @@ function AssetsPage() {
               </span>
               <button
                 onClick={() => preview(c.storage_path)}
-                className="p-1.5 rounded-md hover:bg-white/5"
+                className="p-1.5 rounded-md hover:bg-surface-2"
                 title="Preview"
               >
                 <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
@@ -201,7 +201,7 @@ function AssetsPage() {
                     tone: "danger",
                   }).then((ok) => ok && del.mutate(c.id));
                 }}
-                className="p-1.5 rounded-md hover:bg-red-500/10 text-muted-foreground hover:text-red-400"
+                className="p-1.5 rounded-md hover:bg-red-500/10 text-muted-foreground hover:text-red-600"
                 title="Delete"
               >
                 <Trash2 className="w-3.5 h-3.5" />
