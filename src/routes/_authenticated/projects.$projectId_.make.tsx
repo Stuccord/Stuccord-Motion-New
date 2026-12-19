@@ -127,6 +127,8 @@ function MakePage() {
   titleRef.current = title;
   // The export finished but the graphics couldn't be drawn (the worker's reason).
   const [graphicsError, setGraphicsError] = useState<string | null>(null);
+  // The video was changed in the editor after it was made: the file shown is the older one.
+  const [outOfDate, setOutOfDate] = useState(false);
   const [planState, setPlanState] = useState<MotionPlanState | null>(null);
   const [busy, setBusy] = useState(false);
   // Bumped to read the progress again after it ended (Try again, Redo).
@@ -188,10 +190,10 @@ function MakePage() {
     setTitle(r.project.title);
     const job = r.latestJob as LatestJob;
     const auto = parseAutoEdit(r.project.auto_edit);
-    const ready =
-      r.project.status === "ready" &&
-      !!r.project.output_path &&
-      !RUNNING_JOB.includes(job?.status ?? "");
+    // A made video, not being rendered again right now. It counts even when the
+    // project went back to "draft" (changed in the editor afterwards): opening an
+    // old video shows it, and never makes it again by itself.
+    const made = !!r.project.output_path && !RUNNING_JOB.includes(job?.status ?? "");
 
     if (auto) showRun(auto);
     if (auto?.steps.render?.state === "active" && job && RUNNING_JOB.includes(job.status)) {
@@ -202,10 +204,18 @@ function MakePage() {
     }
 
     // Made already (a video from before the server ran the edit has no run).
-    if ((!auto || auto.status === "done") && ready && r.project.output_path) {
+    if ((!auto || auto.status === "done") && made && r.project.output_path) {
       if (!auto) setSteps(allSteps("done"));
       setError(null);
+      setOutOfDate(r.project.status !== "ready");
       await showVideo(r.project.output_path, job);
+      return "over";
+    }
+    // The run finished but there's no video file: don't start the whole edit again.
+    if (auto?.status === "done") {
+      setError(
+        "This video has no finished file yet. Open it in the editor on a computer to render it.",
+      );
       return "over";
     }
     if (auto?.status === "failed") {
@@ -309,6 +319,7 @@ function MakePage() {
         !RUNNING_JOB.includes(job?.status ?? "")
       ) {
         await showVideo(r.project.output_path, job);
+        setOutOfDate(false);
         mark("render", "done");
         return;
       }
@@ -447,6 +458,16 @@ function MakePage() {
               />
             </div>
             <div className="space-y-4">
+              {outOfDate && (
+                <div
+                  className="rounded-lg border border-primary/30 bg-primary/[0.06] p-3 text-xs leading-relaxed text-foreground"
+                  data-out-of-date
+                >
+                  <div className="font-semibold">Changed since it was made</div>
+                  This video was edited after it was rendered, so it doesn&apos;t show the latest
+                  changes. Press Render again to update it.
+                </div>
+              )}
               {graphicsError && (
                 <div
                   className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-700"
