@@ -34,6 +34,11 @@ export function isRenderLost(
   return Number.isFinite(t) && now - t > RENDER_LOST_MS;
 }
 
+/** Already marked lost by failLostRender (whoever noticed first: a page's status read, or the run). */
+export function wasMarkedLost(job: { status: string; error?: string | null }): boolean {
+  return job.status === "failed" && job.error === RENDER_LOST_TEXT;
+}
+
 /**
  * Marks a lost export failed (and its project), so the pages say so instead
  * of waiting for ever. Only while it's still running and quiet: a report

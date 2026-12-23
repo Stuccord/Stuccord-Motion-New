@@ -139,6 +139,8 @@ function MakePage() {
   // two reads at once (React runs effects twice in development) share one start.
   const startedAt = useRef(0);
   const starting = useRef<Promise<AutoEdit> | null>(null);
+  // This page carried a stopped run on already (starting a new one doesn't count).
+  const carriedOn = useRef(false);
 
   const mark = (id: StepId, state: StepState, note?: string) => {
     setSteps((s) => ({ ...s, [id]: state }));
@@ -233,11 +235,14 @@ function MakePage() {
     // page carries it on once; one that stops again after that needs a person.
     if (startedAt.current && !starting.current) {
       if (Date.now() - startedAt.current < 60_000) return "watching";
-      setError("Making the video stopped responding. Try again.");
-      return "over";
+      if (carriedOn.current) {
+        setError("Making the video stopped responding. Try again.");
+        return "over";
+      }
     }
     if (!starting.current) {
       startedAt.current = Date.now();
+      if (auto) carriedOn.current = true;
       starting.current = startFn({ data: { project_id: projectId } });
     }
     let started: AutoEdit;
@@ -296,7 +301,8 @@ function MakePage() {
     setBusy(true);
     setError(null);
     try {
-      const started = await startFn({ data: { project_id: projectId } });
+      carriedOn.current = false;
+      const started = await startFn({ data: { project_id: projectId, retry: true } });
       showRun(started);
       if (started.status === "failed") setError(started.error || "The video couldn't be started.");
       else setWatch((w) => w + 1);

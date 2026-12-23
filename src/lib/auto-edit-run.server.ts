@@ -64,7 +64,12 @@ import { describeSpeakerFor } from "@/lib/speaker-look.functions";
 import { startCloudRender } from "@/lib/projects.functions";
 import { workerSecret } from "@/lib/worker-secret";
 import { friendlyText } from "@/lib/service-problems";
-import { failLostRender, isRenderLost, RENDER_LOST_TEXT } from "@/lib/render-lost.server";
+import {
+  failLostRender,
+  isRenderLost,
+  RENDER_LOST_TEXT,
+  wasMarkedLost,
+} from "@/lib/render-lost.server";
 import { motionAccent } from "@/motion/theme";
 
 type Db = SupabaseClient<Database>;
@@ -673,8 +678,9 @@ class Run {
     if (error) throw new Error(error.message);
     if (!job) return this.fail("render", "The render went missing. Try again.");
     // The worker restarted partway (it went quiet): made again once by
-    // itself; a second loss needs a person (render-lost.server.ts).
-    if (isRenderLost(job) && (await failLostRender(this.db, jobId))) {
+    // itself; a second loss needs a person (render-lost.server.ts). The page's
+    // status read often marks it first, so that counts too.
+    if (wasMarkedLost(job) || (isRenderLost(job) && (await failLostRender(this.db, jobId)))) {
       const lost = (this.a.render_lost ?? 0) + 1;
       if (lost > 1) return this.fail("render", RENDER_LOST_TEXT);
       this.a.render_job = null;
@@ -795,11 +801,14 @@ async function gradeSheetOnWorker(
  * Starts the automatic edit for a project (or starts it again, carrying on
  * where it was), and asks the worker to drive it. `redo`: plan the graphics
  * again even though there's a plan (the make page's "Redo the graphics").
+ * `retry`: a person asked (Try again), so a lost export gets its one
+ * automatic retry back; a page carrying on by itself doesn't reset it, or a
+ * render that crashes the worker every time would be made again for ever.
  */
 export async function startAutoEditRun(
   userId: string,
   projectId: string,
-  opts: { redo?: boolean; stepUrl: string },
+  opts: { redo?: boolean; retry?: boolean; stepUrl: string },
 ): Promise<AutoEdit> {
   const db = await admin();
   const { data: project, error } = await db
@@ -830,7 +839,7 @@ export async function startAutoEditRun(
       steps,
       render_job: renderFailed ? null : (old.render_job ?? null),
       render_tries: 0,
-      render_lost: 0,
+      render_lost: opts.retry || old.status === "failed" ? 0 : (old.render_lost ?? 0),
     };
   } else {
     state = {

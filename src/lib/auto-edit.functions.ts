@@ -11,11 +11,18 @@ import { isAutoEditLive, parseAutoEdit, type AutoEdit } from "@/lib/auto-edit-st
 /**
  * Starts the automatic edit (or carries on with one that stopped). A run
  * that's going is left alone, unless `redo` (plan the graphics again).
+ * `retry`: a person pressed Try again (not the page carrying on by itself).
  */
 export const startAutoEdit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) =>
-    z.object({ project_id: z.string().uuid(), redo: z.boolean().default(false) }).parse(d),
+    z
+      .object({
+        project_id: z.string().uuid(),
+        redo: z.boolean().default(false),
+        retry: z.boolean().default(false),
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }): Promise<AutoEdit> => {
     const { project } = await projectForEdit(context.supabase, data.project_id, context.userId);
@@ -29,6 +36,7 @@ export const startAutoEdit = createServerFn({ method: "POST" })
     const { autoEditStepUrl, startAutoEditRun } = await import("@/lib/auto-edit-run.server");
     return startAutoEditRun(context.userId, project.id, {
       redo: data.redo,
+      retry: data.retry,
       stepUrl: autoEditStepUrl(),
     });
   });
